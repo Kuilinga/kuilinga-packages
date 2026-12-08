@@ -1,14 +1,16 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-base
-pkgver=2.0.0
+pkgver=2.0.1
 pkgrel=1
-pkgdesc='KuilingaOS base system configuration, security hardening and defaults'
+pkgdesc='KuilingaOS base system configuration, network & kernel cybersecurity hardening and defaults'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
+install=kuilinga-base.install
 depends=(
   'networkmanager'
   'firewalld'
+  'apparmor'
   'zram-generator'
   'libpwquality'
   'fontconfig'
@@ -20,8 +22,14 @@ depends=(
 )
 backup=(
   'etc/sysctl.d/99-kuilinga-security.conf'
+  'etc/NetworkManager/conf.d/10-kuilinga-dns.conf'
   'etc/NetworkManager/conf.d/30-mac-randomization.conf'
+  'etc/systemd/resolved.conf.d/10-kuilinga-dns.conf'
+  'etc/firewalld/zones/kuilinga-workstation.xml'
+  'etc/samba/smb.conf'
+  'etc/firefox/policies/policies.json'
   'etc/security/pwquality.conf'
+  'etc/security/faillock.conf'
   'etc/systemd/zram-generator.conf'
 )
 
@@ -29,12 +37,36 @@ package() {
   local s="${startdir}/files"
 
   install -Dm644 "${s}/etc/kuilinga-os-release" "${pkgdir}/usr/share/kuilinga/os-release"
+
+  # Noyau, modules & coredumps
   install -Dm644 "${s}/etc/sysctl.d/99-kuilinga-security.conf" "${pkgdir}/etc/sysctl.d/99-kuilinga-security.conf"
+  install -Dm644 "${s}/etc/modprobe.d/99-kuilinga-blacklist.conf" "${pkgdir}/etc/modprobe.d/99-kuilinga-blacklist.conf"
+  install -Dm644 "${s}/etc/systemd/coredump.conf.d/10-disable-coredump.conf" "${pkgdir}/etc/systemd/coredump.conf.d/10-disable-coredump.conf"
+  install -Dm644 "${s}/etc/security/limits.d/99-kuilinga-coredump.conf" "${pkgdir}/etc/security/limits.d/99-kuilinga-coredump.conf"
+  install -Dm644 "${s}/etc/default/grub.d/10-kuilinga-security.cfg" "${pkgdir}/etc/default/grub.d/10-kuilinga-security.cfg"
+
+  # Réseau, pare-feu, DNS-over-TLS, Samba SMB3 & SSH
+  install -Dm644 "${s}/etc/firewalld/zones/kuilinga-workstation.xml" "${pkgdir}/etc/firewalld/zones/kuilinga-workstation.xml"
+  install -Dm644 "${s}/etc/NetworkManager/conf.d/10-kuilinga-dns.conf" "${pkgdir}/etc/NetworkManager/conf.d/10-kuilinga-dns.conf"
   install -Dm644 "${s}/etc/NetworkManager/conf.d/30-mac-randomization.conf" "${pkgdir}/etc/NetworkManager/conf.d/30-mac-randomization.conf"
+  install -Dm644 "${s}/etc/systemd/resolved.conf.d/10-kuilinga-dns.conf" "${pkgdir}/etc/systemd/resolved.conf.d/10-kuilinga-dns.conf"
+  install -Dm644 "${s}/etc/samba/smb.conf" "${pkgdir}/etc/samba/smb.conf"
+  install -Dm644 "${s}/etc/ssh/sshd_config.d/10-kuilinga.conf" "${pkgdir}/etc/ssh/sshd_config.d/10-kuilinga.conf"
+
+  # Navigateur Firefox (vie privée & HTTPS-Only)
+  install -Dm644 "${s}/etc/firefox/policies/policies.json" "${pkgdir}/etc/firefox/policies/policies.json"
+
+  # Authentification, umask, ZRAM & polices
   install -Dm644 "${s}/etc/security/pwquality.conf" "${pkgdir}/etc/security/pwquality.conf"
+  install -Dm644 "${s}/etc/security/faillock.conf" "${pkgdir}/etc/security/faillock.conf"
+  install -Dm644 "${s}/etc/profile.d/99-kuilinga-umask.sh" "${pkgdir}/etc/profile.d/99-kuilinga-umask.sh"
+  install -Dm644 "${s}/etc/login.defs.d/99-kuilinga-home.conf" "${pkgdir}/etc/login.defs.d/99-kuilinga-home.conf"
   install -Dm644 "${s}/etc/systemd/zram-generator.conf" "${pkgdir}/etc/systemd/zram-generator.conf"
   install -Dm644 "${s}/etc/fonts/conf.d/60-kuilinga-metric-aliases.conf" "${pkgdir}/etc/fonts/conf.d/60-kuilinga-metric-aliases.conf"
-  install -Dm644 "${s}/etc/ssh/sshd_config.d/10-kuilinga.conf" "${pkgdir}/etc/ssh/sshd_config.d/10-kuilinga.conf"
   install -Dm644 "${s}/etc/skel/.config/kxkbrc" "${pkgdir}/etc/skel/.config/kxkbrc"
   install -Dm644 "${s}/etc/skel/.config/kglobalshortcutsrc" "${pkgdir}/etc/skel/.config/kglobalshortcutsrc"
+
+  # Activation AppArmor par défaut
+  install -dm755 "${pkgdir}/etc/systemd/system/multi-user.target.wants"
+  ln -sf /usr/lib/systemd/system/apparmor.service "${pkgdir}/etc/systemd/system/multi-user.target.wants/apparmor.service"
 }

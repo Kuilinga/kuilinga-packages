@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone target="DROP">
+  <short>KuilingaOS Workstation</short>
+  <description>Zone pare-feu par défaut KuilingaOS : zéro port entrant ouvert, uniquement le trafic retour autorisé.</description>
+</zone>

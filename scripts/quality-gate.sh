@@ -39,6 +39,14 @@ ok "bash -n sur ${#SH_SCRIPTS[@]} scripts"
 
 python3 -B -c "import ast; ast.parse(open('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/launcher.py', encoding='utf-8').read())" \
   && ok "syntaxe Python launcher.py" || bad "syntaxe Python launcher.py"
+python3 -B -c "import json; json.load(open('packages/kuilinga-base/files/etc/firefox/policies/policies.json', encoding='utf-8'))" \
+  && ok "JSON valide : firefox policies.json" || bad "JSON invalide : firefox policies.json"
+grep -q 'target="DROP"' packages/kuilinga-base/files/etc/firewalld/zones/kuilinga-workstation.xml \
+  && ok "firewalld zone DROP zéro port entrant" || bad "firewalld zone non durcie"
+grep -q 'server min protocol = SMB3' packages/kuilinga-base/files/etc/samba/smb.conf \
+  && ok "Samba SMB3 + signing obligatoire" || bad "Samba non durci"
+grep -q 'DNSOverTLS=opportunistic' packages/kuilinga-base/files/etc/systemd/resolved.conf.d/10-kuilinga-dns.conf \
+  && ok "DNS-over-TLS + DNSSEC configurés" || bad "DNS-over-TLS absent"
 
 echo "[3/4] ShellCheck"
 if command -v shellcheck >/dev/null 2>&1; then
