@@ -1,11 +1,12 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
-pkgver=2.1.0
+pkgver=2.1.1
 pkgrel=1
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark color scheme, Look-and-Feel, floating dock, Splash, Plymouth, Konsole, GTK and SDDM branding'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
+install=kuilinga-kde-theme.install
 depends=(
   'plasma-desktop'
   'breeze'
@@ -22,7 +23,7 @@ package() {
   install -Dm644 "${s}/etc/xdg/baloofilerc" "${pkgdir}/etc/xdg/baloofilerc"
   install -Dm644 "${s}/etc/xdg/kcm-about-distrorc" "${pkgdir}/etc/xdg/kcm-about-distrorc"
   install -Dm644 "${s}/etc/xdg/ksplashrc" "${pkgdir}/etc/xdg/ksplashrc"
-  install -Dm644 "${s}/etc/plymouth/plymouthd.conf" "${pkgdir}/etc/plymouth/plymouthd.conf"
+  install -Dm644 "${s}/etc/plymouth/plymouthd.conf" "${pkgdir}/usr/share/kuilinga/plymouthd.conf"
 
   # Schémas de couleurs natifs Kuilinga Emerald Dark (KDE Plasma 6 + Konsole)
   install -Dm644 "${s}/usr/share/color-schemes/KuilingaEmeraldDark.colors" \

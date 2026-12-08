@@ -2,6 +2,9 @@ post_install() {
   if [[ -f /etc/firewalld/firewalld.conf ]]; then
     sed -i 's/^DefaultZone=.*/DefaultZone=kuilinga-workstation/' /etc/firewalld/firewalld.conf 2>/dev/null || true
   fi
+  if [[ -f /usr/share/kuilinga/security/faillock.conf ]]; then
+    install -Dm644 /usr/share/kuilinga/security/faillock.conf /etc/security/faillock.conf 2>/dev/null || true
+  fi
 }
 
 post_upgrade() {

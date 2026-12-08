@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-base
-pkgver=2.0.1
+pkgver=2.0.2
 pkgrel=1
 pkgdesc='KuilingaOS base system configuration, network & kernel cybersecurity hardening and defaults'
 arch=('any')
@@ -28,8 +28,7 @@ backup=(
   'etc/firewalld/zones/kuilinga-workstation.xml'
   'etc/samba/smb.conf'
   'etc/firefox/policies/policies.json'
-  'etc/security/pwquality.conf'
-  'etc/security/faillock.conf'
+  'etc/security/pwquality.conf.d/99-kuilinga.conf'
   'etc/systemd/zram-generator.conf'
 )
 
@@ -56,9 +55,9 @@ package() {
   # Navigateur Firefox (vie privée & HTTPS-Only)
   install -Dm644 "${s}/etc/firefox/policies/policies.json" "${pkgdir}/etc/firefox/policies/policies.json"
 
-  # Authentification, umask, ZRAM & polices
-  install -Dm644 "${s}/etc/security/pwquality.conf" "${pkgdir}/etc/security/pwquality.conf"
-  install -Dm644 "${s}/etc/security/faillock.conf" "${pkgdir}/etc/security/faillock.conf"
+  # Authentification, umask, ZRAM & polices (drop-ins pour zéro conflit avec pam/libpwquality)
+  install -Dm644 "${s}/etc/security/pwquality.conf" "${pkgdir}/etc/security/pwquality.conf.d/99-kuilinga.conf"
+  install -Dm644 "${s}/etc/security/faillock.conf" "${pkgdir}/usr/share/kuilinga/security/faillock.conf"
   install -Dm644 "${s}/etc/profile.d/99-kuilinga-umask.sh" "${pkgdir}/etc/profile.d/99-kuilinga-umask.sh"
   install -Dm644 "${s}/etc/login.defs.d/99-kuilinga-home.conf" "${pkgdir}/etc/login.defs.d/99-kuilinga-home.conf"
   install -Dm644 "${s}/etc/systemd/zram-generator.conf" "${pkgdir}/etc/systemd/zram-generator.conf"
