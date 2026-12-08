@@ -1,0 +1,30 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-live
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS live session runtime (automatically removed after installation)'
+arch=('any')
+url='https://github.com/TALLHAMADOU/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=('kuilinga-base' 'kuilinga-installer' 'polkit' 'sudo' 'sddm')
+
+package() {
+  local s="${startdir}/files"
+
+  install -Dm755 "${s}/usr/bin/kuilinga-init" "${pkgdir}/usr/bin/kuilinga-init"
+  install -Dm644 "${s}/etc/systemd/system/kuilinga-init.service" "${pkgdir}/usr/lib/systemd/system/kuilinga-init.service"
+  install -dm755 "${pkgdir}/etc/systemd/system/multi-user.target.wants"
+  ln -sf /usr/lib/systemd/system/kuilinga-init.service "${pkgdir}/etc/systemd/system/multi-user.target.wants/kuilinga-init.service"
+
+  install -Dm644 "${s}/etc/sddm.conf.d/autologin.conf" "${pkgdir}/etc/sddm.conf.d/autologin.conf"
+  install -dm750 "${pkgdir}/etc/sudoers.d"
+  install -Dm440 "${s}/etc/sudoers.d/10-kuilinga-live" "${pkgdir}/etc/sudoers.d/10-kuilinga-live"
+  install -Dm644 "${s}/etc/sysusers.d/kuilinga.conf" "${pkgdir}/usr/lib/sysusers.d/kuilinga.conf"
+  install -Dm644 "${s}/etc/tmpfiles.d/kuilinga.conf" "${pkgdir}/usr/lib/tmpfiles.d/kuilinga.conf"
+  install -Dm644 "${s}/etc/systemd/logind.conf.d/do-not-suspend.conf" "${pkgdir}/etc/systemd/logind.conf.d/do-not-suspend.conf"
+  install -Dm644 "${s}/etc/systemd/journald.conf.d/volatile-storage.conf" "${pkgdir}/etc/systemd/journald.conf.d/volatile-storage.conf"
+  install -Dm644 "${s}/etc/skel/.config/powerdevilrc" "${pkgdir}/etc/skel/.config/powerdevilrc"
+  install -Dm644 "${s}/etc/skel/.config/kscreenlockerrc" "${pkgdir}/etc/skel/.config/kscreenlockerrc"
+  install -Dm644 "${s}/etc/skel/.zprofile" "${pkgdir}/etc/skel/.zprofile"
+  install -Dm644 "${s}/usr/share/polkit-1/rules.d/49-kuilinga-live.rules" "${pkgdir}/usr/share/polkit-1/rules.d/49-kuilinga-live.rules"
+}

@@ -1,0 +1,8 @@
+NAME="KuilingaOS"
+PRETTY_NAME="KuilingaOS"
+ID=kuilinga
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;16;185;129"
+HOME_URL="https://kuilinga.tech"
+LOGO=kuilinga-logo

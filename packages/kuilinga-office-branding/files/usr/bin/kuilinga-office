@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Kuilinga Office : suite complète (passe par office-launch.sh pour QT_QPA_PLATFORM=xcb et %U).
+# shellcheck source=/usr/lib/kuilinga/office-launch.sh
+source /usr/lib/kuilinga/office-launch.sh
+kuilinga_office_open "" "$@"

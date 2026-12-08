@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Compile tous les paquets KuilingaOS v2 et génère le dépôt pacman local repo/x86_64/
+#
+# Variables optionnelles :
+#   REPO_DIR=...      dossier de sortie du dépôt (défaut : repo/x86_64)
+#   GPG_KEY_ID=...    empreinte GPG pour signer les paquets et la base .db
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_DIR="${REPO_DIR:-${ROOT_DIR}/repo/x86_64}"
+PACKAGES=(
+  kuilinga-base
+  kuilinga-kde-theme
+  kuilinga-office-branding
+  kuilinga-control-center
+  kuilinga-installer
+  kuilinga-live
+)
+
+mkdir -p "${REPO_DIR}"
+rm -f "${REPO_DIR}"/*.pkg.tar.zst "${REPO_DIR}"/*.pkg.tar.zst.sig \
+      "${REPO_DIR}"/kuilinga.db* "${REPO_DIR}"/kuilinga.files*
+
+SIGN_ARGS=()
+if [[ -n "${GPG_KEY_ID:-}" ]]; then
+  SIGN_ARGS=(--sign --key "${GPG_KEY_ID}")
+  echo "Signature GPG activée : ${GPG_KEY_ID}"
+fi
+
+for pkg in "${PACKAGES[@]}"; do
+  pkg_dir="${ROOT_DIR}/packages/${pkg}"
+  echo "=== Build ${pkg} ==="
+  (
+    cd "${pkg_dir}"
+    PKGDEST="${REPO_DIR}" makepkg -f --nodeps --clean "${SIGN_ARGS[@]}"
+  )
+done
+
+echo "=== Génération de la base pacman (kuilinga.db.tar.zst) ==="
+REPO_ADD_ARGS=()
+if [[ -n "${GPG_KEY_ID:-}" ]]; then
+  REPO_ADD_ARGS=(--sign --key "${GPG_KEY_ID}")
+fi
+repo-add "${REPO_ADD_ARGS[@]}" "${REPO_DIR}/kuilinga.db.tar.zst" "${REPO_DIR}"/*.pkg.tar.zst
+
+# Index minimal pour GitHub Pages
+cat > "${ROOT_DIR}/repo/index.html" <<'EOF'
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Dépôt Pacman KuilingaOS</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b0f14; color: #f3f4f6; max-width: 720px; margin: 4rem auto; padding: 0 1.5rem; }
+    h1 { color: #10b981; }
+    pre { background: #111827; border: 1px solid #1f2937; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+    code { color: #34d399; }
+  </style>
+</head>
+<body>
+  <h1>KuilingaOS Pacman Repository</h1>
+  <p>Dépôt officiel des paquets KuilingaOS (<code>x86_64</code> / <code>any</code>).</p>
+  <pre>[kuilinga]
+SigLevel = Optional TrustAll
+Server = https://tallhamadou.github.io/kuilinga-packages/$arch</pre>
+</body>
+</html>
+EOF
+
+echo
+echo "=== Dépôt prêt dans ${REPO_DIR} ==="
+ls -lh "${REPO_DIR}"

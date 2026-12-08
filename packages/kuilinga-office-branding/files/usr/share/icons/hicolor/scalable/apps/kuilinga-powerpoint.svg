@@ -1,0 +1,33 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Dégradé de fond orange premium -->
+    <linearGradient id="orangeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c43e1c" />
+      <stop offset="100%" stop-color="#82250d" />
+    </linearGradient>
+    <!-- Effet de lueur interne/externe -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  
+  <!-- Fond principal arrondi -->
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#orangeGrad)" stroke="#9c2d11" stroke-width="4" />
+  
+  <!-- Motif décoratif de vagues subtiles -->
+  <path d="M16 180 C 80 160, 160 220, 240 180 L 240 240 L 16 240 Z" fill="#ffffff" fill-opacity="0.05" />
+  
+  <!-- Diapositive stylisée en arrière-plan -->
+  <rect x="76" y="66" width="104" height="116" rx="8" fill="#ffffff" fill-opacity="0.15" stroke="#ffffff" stroke-width="3" />
+  <circle cx="128" cy="115" r="24" stroke="#ffffff" stroke-width="3" stroke-opacity="0.6" fill="none" />
+
+  <!-- Lettre "P" stylisée et brillante au premier plan -->
+  <g filter="url(#glow)">
+    <path d="M90 190 L90 70 C90 70 160 60 160 110 C160 160 90 150 90 150" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M90 190 L90 70 C90 70 160 60 160 110 C160 160 90 150 90 150" stroke="#ff8c00" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Point lumineux -->
+  <circle cx="160" cy="110" r="6" fill="#ff8c00" />
+</svg>

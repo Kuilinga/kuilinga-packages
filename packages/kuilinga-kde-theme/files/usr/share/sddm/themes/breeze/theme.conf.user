@@ -1,0 +1,9 @@
+# KuilingaOS — surcharges de l'écran de connexion (thème Breeze).
+# SDDM lit theme.conf (fourni par le paquet plasma-desktop, NE PAS modifier : une
+# mise à jour l'écraserait) puis ce fichier theme.conf.user, qui n'appartient à
+# aucun paquet et survit donc aux mises à jour.
+[General]
+showlogo=visible
+logo=/usr/share/sddm/themes/breeze/kuilinga-logo.png
+type=image
+background=/usr/share/sddm/themes/breeze/background.png

@@ -1,0 +1,15 @@
+/* KuilingaOS live — polkit limité (pas un free-for-all wheel)
+ * Autorise sans mot de passe uniquement le réseau et le stockage amovible
+ * pour l'utilisateur du groupe wheel sur la session locale active.
+ * Retiré à l'installation par kuilinga-install.
+ */
+polkit.addRule(function(action, subject) {
+    if (!subject.isInGroup("wheel") || !subject.local || !subject.active) {
+        return;
+    }
+    var id = action.id;
+    if (id.indexOf("org.freedesktop.NetworkManager.") === 0 ||
+        id === "org.freedesktop.udisks2.filesystem-mount") {
+        return polkit.Result.YES;
+    }
+});

@@ -1,0 +1,12 @@
+# Live KuilingaOS — sudo minimal (pas de NOPASSWD: ALL)
+# Installateur et extinction sans mot de passe. pacman N'EST PAS en NOPASSWD :
+# « sudo pacman -U paquet » (scriptlet) donnerait un shell root sans mot de passe.
+# Toute autre commande root exige le mot de passe de la session live.
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# ORDRE IMPORTANT : dans sudoers, la DERNIÈRE règle qui correspond l'emporte.
+# La règle générale (avec mot de passe) doit donc précéder les exceptions NOPASSWD.
+%wheel ALL=(ALL) ALL
+%wheel ALL=(ALL) NOPASSWD: /usr/bin/kuilinga-install ""
+%wheel ALL=(ALL) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl restart NetworkManager

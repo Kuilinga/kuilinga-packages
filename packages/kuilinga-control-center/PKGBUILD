@@ -1,0 +1,27 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-control-center
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS Control Center (welcome hub, keyboard, network diagnostics and curated app store)'
+arch=('any')
+url='https://github.com/TALLHAMADOU/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=(
+  'python'
+  'python-pyqt6'
+  'python-pyqt6-webengine'
+  'konsole'
+  'libnotify'
+  'kuilinga-kde-theme'
+)
+
+package() {
+  local s="${startdir}/files"
+
+  install -Dm755 "${s}/usr/bin/kuilinga-control-center" "${pkgdir}/usr/bin/kuilinga-control-center"
+  install -Dm755 "${s}/usr/share/kuilinga-control-center/launcher.py" "${pkgdir}/usr/share/kuilinga-control-center/launcher.py"
+  install -Dm644 "${s}/usr/share/kuilinga-control-center/index.html" "${pkgdir}/usr/share/kuilinga-control-center/index.html"
+  install -Dm644 "${s}/usr/share/kuilinga-control-center/script.js" "${pkgdir}/usr/share/kuilinga-control-center/script.js"
+  install -Dm644 "${s}/usr/share/kuilinga-control-center/style.css" "${pkgdir}/usr/share/kuilinga-control-center/style.css"
+  install -Dm644 "${s}/usr/share/applications/kuilinga-control-center.desktop" "${pkgdir}/usr/share/applications/kuilinga-control-center.desktop"
+}

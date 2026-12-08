@@ -1,0 +1,63 @@
+name: Publish Pacman Repository (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-repo:
+    name: Build & Sign Pacman Repo
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          pacman -Syu --noconfirm --needed bash python shellcheck git gnupg
+
+      - name: Quality gate
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/quality-gate.sh
+
+      - name: Build packages & pacman database
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.KUILINGA_GPG_PRIVATE_KEY }}
+          GPG_KEY_ID: ${{ secrets.KUILINGA_GPG_KEY_ID }}
+        run: |
+          useradd -m builder
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+          if [[ -n "${GPG_PRIVATE_KEY:-}" && -n "${GPG_KEY_ID:-}" ]]; then
+            printf '%s\n' "${GPG_PRIVATE_KEY}" | su - builder -c "gpg --batch --import"
+          fi
+          su - builder -c "cd '${GITHUB_WORKSPACE}' && GPG_KEY_ID='${GPG_KEY_ID:-}' ./scripts/build-all.sh"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repo/
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build-repo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

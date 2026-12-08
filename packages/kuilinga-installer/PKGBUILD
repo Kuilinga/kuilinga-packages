@@ -1,0 +1,31 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-installer
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS guided offline installer with dual-boot GPT/EFI rollback and LUKS encryption'
+arch=('any')
+url='https://github.com/TALLHAMADOU/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=(
+  'bash'
+  'libnewt'
+  'arch-install-scripts'
+  'squashfs-tools'
+  'util-linux'
+  'parted'
+  'dosfstools'
+  'e2fsprogs'
+  'cryptsetup'
+  'lvm2'
+  'grub'
+  'os-prober'
+  'efibootmgr'
+)
+
+package() {
+  local s="${startdir}/files"
+
+  install -Dm755 "${s}/usr/bin/kuilinga-install" "${pkgdir}/usr/bin/kuilinga-install"
+  install -Dm644 "${s}/usr/lib/kuilinga/install-lib.sh" "${pkgdir}/usr/lib/kuilinga/install-lib.sh"
+  install -Dm644 "${s}/usr/share/applications/kuilinga-install.desktop" "${pkgdir}/usr/share/applications/kuilinga-install.desktop"
+}

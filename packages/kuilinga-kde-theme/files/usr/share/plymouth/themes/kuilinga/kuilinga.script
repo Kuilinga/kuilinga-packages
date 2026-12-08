@@ -1,0 +1,180 @@
+Window.SetBackgroundTopColor(0.03, 0.05, 0.04);
+Window.SetBackgroundBottomColor(0.01, 0.07, 0.05);
+
+logo.original_image = Image("kuilinga-logo.png");
+logo.sprite = Sprite();
+logo.sprite.SetZ(10);
+
+password_mode = 0;
+
+fun scale_logo(width, height) {
+  w = width;
+  h = height;
+  if (w <= 0) { w = 1024; }
+  if (h <= 0) { h = 768; }
+
+  orig_w = logo.original_image.GetWidth();
+  orig_h = logo.original_image.GetHeight();
+  if (orig_w <= 0 || orig_h <= 0) {
+    return;
+  }
+
+  logo_h = Math.Int(h * 0.24);
+  if (logo_h > orig_h) { logo_h = orig_h; }
+  if (logo_h < 120) { logo_h = 120; }
+  logo_w = Math.Int(logo_h * (orig_w / orig_h));
+
+  logo.image = logo.original_image.Scale(logo_w, logo_h);
+  logo.sprite.SetImage(logo.image);
+  logo.sprite.SetX(Math.Int(w / 2 - logo_w / 2));
+  logo.sprite.SetY(Math.Int(h / 2 - logo_h / 2 - 70));
+}
+
+scale_logo(Window.GetWidth(), Window.GetHeight());
+
+title.image = Image.Text("KuilingaOS", 1, 1, 1);
+title.sprite = Sprite(title.image);
+title.sprite.SetZ(10);
+
+subtitle.image = Image.Text("Démarrage du système...", 0.70, 0.90, 0.80);
+subtitle.sprite = Sprite(subtitle.image);
+subtitle.sprite.SetZ(10);
+
+prompt_sprite = Sprite();
+prompt_sprite.SetZ(12);
+prompt_sprite.SetOpacity(0);
+
+bullets_sprite = Sprite();
+bullets_sprite.SetZ(12);
+bullets_sprite.SetOpacity(0);
+
+message_sprite = Sprite();
+message_sprite.SetZ(12);
+message_sprite.SetOpacity(0);
+
+spinner_count = 12;
+spinner_radius = 28;
+spinner_angle = 0;
+
+for (i = 0; i < spinner_count; i++) {
+  spinner[i].image = Image.Text("•", 0.06, 0.73, 0.51);
+  spinner[i].sprite = Sprite(spinner[i].image);
+  spinner[i].sprite.SetZ(11);
+}
+
+fun layout_elements() {
+  w = Window.GetWidth();
+  h = Window.GetHeight();
+  if (w <= 0) { w = 1024; }
+  if (h <= 0) { h = 768; }
+
+  logo_bottom = h / 2 + 50;
+  if (logo.image) {
+    logo_y = Math.Int(h / 2 - logo.image.GetHeight() / 2 - 70);
+    logo.sprite.SetX(Math.Int(w / 2 - logo.image.GetWidth() / 2));
+    logo.sprite.SetY(logo_y);
+    logo_bottom = logo_y + logo.image.GetHeight();
+  }
+
+  title.sprite.SetX(Math.Int(w / 2 - title.image.GetWidth() / 2));
+  title.sprite.SetY(logo_bottom + 24);
+
+  subtitle.sprite.SetX(Math.Int(w / 2 - subtitle.image.GetWidth() / 2));
+  subtitle.sprite.SetY(logo_bottom + 56);
+
+  if (prompt_sprite.GetImage()) {
+    prompt_sprite.SetX(Math.Int(w / 2 - prompt_sprite.GetImage().GetWidth() / 2));
+    prompt_sprite.SetY(logo_bottom + 92);
+  }
+  if (bullets_sprite.GetImage()) {
+    bullets_sprite.SetX(Math.Int(w / 2 - bullets_sprite.GetImage().GetWidth() / 2));
+    bullets_sprite.SetY(logo_bottom + 126);
+  }
+  if (message_sprite.GetImage()) {
+    message_sprite.SetX(Math.Int(w / 2 - message_sprite.GetImage().GetWidth() / 2));
+    message_sprite.SetY(logo_bottom + 162);
+  }
+
+  return logo_bottom;
+}
+
+fun refresh_callback() {
+  logo_bottom = layout_elements();
+  w = Window.GetWidth();
+  if (w <= 0) { w = 1024; }
+
+  if (password_mode == 1) {
+    for (i = 0; i < spinner_count; i++) {
+      spinner[i].sprite.SetOpacity(0);
+    }
+    return;
+  }
+
+  spinner_angle += 0.08;
+  center_x = w / 2;
+  center_y = logo_bottom + 115;
+
+  for (i = 0; i < spinner_count; i++) {
+    angle = spinner_angle + (i * 6.28318 / spinner_count);
+    alpha = (i + 1) / spinner_count;
+    spinner[i].sprite.SetX(center_x + Math.Cos(angle) * spinner_radius);
+    spinner[i].sprite.SetY(center_y + Math.Sin(angle) * spinner_radius);
+    spinner[i].sprite.SetOpacity(alpha);
+  }
+}
+
+fun display_password_callback(prompt, bullets) {
+  password_mode = 1;
+  subtitle.sprite.SetOpacity(0);
+
+  if (!prompt || prompt == "") {
+    prompt = "Phrase secrète de chiffrement (LUKS) :";
+  }
+  prompt_img = Image.Text(prompt, 0.95, 0.96, 0.97);
+  prompt_sprite.SetImage(prompt_img);
+  prompt_sprite.SetOpacity(1);
+
+  dots = "";
+  for (i = 0; i < bullets; i++) {
+    dots += "• ";
+  }
+  if (dots == "") {
+    dots = "[ saisir le mot de passe puis Entrée ]";
+    bullets_img = Image.Text(dots, 0.55, 0.65, 0.60);
+  } else {
+    bullets_img = Image.Text(dots, 0.06, 0.73, 0.51);
+  }
+  bullets_sprite.SetImage(bullets_img);
+  bullets_sprite.SetOpacity(1);
+  layout_elements();
+}
+
+fun display_normal_callback() {
+  password_mode = 0;
+  subtitle.sprite.SetOpacity(1);
+  prompt_sprite.SetOpacity(0);
+  bullets_sprite.SetOpacity(0);
+  layout_elements();
+}
+
+fun message_callback(text) {
+  if (text && text != "") {
+    msg_img = Image.Text(text, 0.70, 0.90, 0.80);
+    message_sprite.SetImage(msg_img);
+    message_sprite.SetOpacity(1);
+    layout_elements();
+  } else {
+    message_sprite.SetOpacity(0);
+  }
+}
+
+fun resize_callback(width, height) {
+  scale_logo(width, height);
+  layout_elements();
+}
+
+Window.SetResizeFunction(resize_callback);
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetMessageFunction(message_callback);

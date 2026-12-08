@@ -1,0 +1,260 @@
+#!/usr/bin/env bash
+# Script d'initialisation système optimisé pour KuilingaOS
+# Configure la session live, les configurations locales et l'installateur
+#
+# Exécuté uniquement en live (oneshot Before=sddm). Ne tourne pas sur l'installé
+# car le service est retiré par kuilinga-install, et ce script sort tôt hors archiso.
+
+set -euo pipefail
+
+# Live archiso : /run/archiso existe (bootmnt, copytoram, airootfs, …)
+if [[ ! -d /run/archiso ]]; then
+    echo "Système installé détecté. Pas d'initialisation de session Live nécessaire."
+    exit 0
+fi
+
+# ─────────────────────────────────────────────────────────
+# COMPTES live — définis en premier (sysusers crée kuilinga avec mdp '!').
+# Mot de passe ALÉATOIRE (affiché sur le bureau + /etc/issue.d) — pas de secret trivial.
+# root reste VERROUILLÉ. Autologin SDDM n'a pas besoin du mdp ; sudo (hors install) oui.
+# Override démo : boot avec kuilinga_live_pass=<motdepasse> (ex. kuilinga_live_pass=kuilinga)
+# fixe ce mot de passe au lieu du mot de passe aléatoire.
+# ─────────────────────────────────────────────────────────
+LIVE_PASS=""
+if grep -qE '(^|[[:space:]])kuilinga_live_pass=kuilinga([[:space:]]|$)' /proc/cmdline 2>/dev/null; then
+    LIVE_PASS="kuilinga"
+else
+    LIVE_FROM_CMDLINE="$(grep -oE 'kuilinga_live_pass=[^[:space:]]+' /proc/cmdline 2>/dev/null | head -n1 | cut -d= -f2- || true)"
+    if [[ -n "${LIVE_FROM_CMDLINE}" && "${LIVE_FROM_CMDLINE}" != "kuilinga" ]]; then
+        LIVE_PASS="${LIVE_FROM_CMDLINE}"
+    fi
+fi
+if [[ -z "${LIVE_PASS}" ]]; then
+    # dd+base64 (coreutils) plutôt qu'openssl : charger libcrypto depuis le squashfs
+    # coûtait ~10 s mesurées avant SDDM. Pas de SIGPIPE : dd lit un nombre fixe d'octets.
+    LIVE_PASS="$(dd if=/dev/urandom bs=24 count=1 status=none 2>/dev/null | base64 | tr -d '/+=\n' | cut -c1-14)"
+    # Filet si génération vide
+    LIVE_PASS="${LIVE_PASS:-KuilingaLive1}"
+fi
+echo "kuilinga:${LIVE_PASS}" | chpasswd
+passwd -l root 2>/dev/null || true
+# Lisible par root seulement (le mot de passe est déjà donné à l'utilisateur sur son Bureau)
+install -m 600 /dev/null /run/kuilinga-live-password
+printf '%s\n' "${LIVE_PASS}" > /run/kuilinga-live-password
+mkdir -p /etc/issue.d
+install -m 600 /dev/null /etc/issue.d/kuilinga-live.issue
+cat > /etc/issue.d/kuilinga-live.issue << EOF
+
+ KuilingaOS LIVE — utilisateur: kuilinga
+ Mot de passe sudo de cette session: ${LIVE_PASS}
+ (également sur le Bureau : MOT-DE-PASSE-LIVE.txt)
+ SSH désactivé par défaut. Pare-feu firewalld actif.
+
+EOF
+
+# ─────────────────────────────────────────────────────────
+# S'assurer que le répertoire personnel de l'utilisateur live existe et est initialisé avec skel
+# ─────────────────────────────────────────────────────────
+mkdir -p /home/kuilinga
+cp -RT /etc/skel/ /home/kuilinga/
+
+# Thème, icônes, GTK, raccourcis clavier et icônes du bureau : fichiers STATIQUES
+# de /etc/skel (identiques en live et sur le système installé). Ce script ne fait
+# plus que ce qui est propre à la session live.
+
+# Configuration DNS de NetworkManager (indispensable sans systemd-resolved)
+rm -f /etc/resolv.conf
+ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
+
+# S'assurer que le dossier .config existe
+mkdir -p /home/kuilinga/.config /home/kuilinga/.config/autostart
+
+# ─────────────────────────────────────────────────────────
+# SESSION LIVE : jamais de verrouillage, jamais de veille
+# La session reste ouverte jusqu'à extinction ou installation.
+# (modifications runtime uniquement — le squashfs installé n'est pas affecté)
+# ─────────────────────────────────────────────────────────
+cat > /home/kuilinga/.config/kscreenlockerrc << 'EOF'
+[Daemon]
+Autolock=false
+LockGrace=0
+LockOnResume=false
+Timeout=0
+EOF
+
+# PowerDevil (KDE Plasma 6) : idle / DPMS / suspend session désactivés.
+# Ne pas écrire powermanagementprofilesrc (Plasma 5) avec idleTime=0, sinon
+# PowerDevil 6 migre idleTime=0 en TurnOffDisplayIdleTimeoutSec=0 (écran noir).
+rm -f /home/kuilinga/.config/powermanagementprofilesrc /etc/xdg/powermanagementprofilesrc 2>/dev/null || true
+cat > /home/kuilinga/.config/powerdevilrc << 'EOF'
+[Migration]
+MigratedProfilesToPlasma6=powermanagementprofilesrc
+
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+
+[Battery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=0
+
+[LowBattery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendAction=0
+EOF
+
+# Config système XDG (tous les utilisateurs / défauts Plasma)
+mkdir -p /etc/xdg
+cp -f /home/kuilinga/.config/kscreenlockerrc /etc/xdg/kscreenlockerrc 2>/dev/null || true
+cp -f /home/kuilinga/.config/powerdevilrc /etc/xdg/powerdevilrc 2>/dev/null || true
+
+# Neutraliser le greeter kscreenlocker en live (Meta+L, menu, idle résiduel).
+# Runtime only : l'installateur clone le squashfs, pas cette couche overlay.
+for greeter in \
+    /usr/lib/kscreenlocker_greet \
+    /usr/libexec/kscreenlocker_greet \
+    /usr/lib/libexec/kscreenlocker_greet \
+    /usr/lib/kscreenlocker_greet.bin
+do
+    if [ -e "${greeter}" ] && [ ! -L "${greeter}" ]; then
+        if mount --bind /bin/true "${greeter}" 2>/dev/null; then
+            echo "kscreenlocker greeter neutralisé (bind): ${greeter}"
+        else
+            chmod a-x "${greeter}" 2>/dev/null || true
+        fi
+    fi
+done
+
+# Autostart : inhiber idle/sleep côté session utilisateur (filet de sécurité)
+cat > /home/kuilinga/.config/autostart/kuilinga-live-no-lock.desktop << 'EOF'
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Kuilinga Live — session sans verrouillage
+Comment=Empêche le verrouillage et l'idle pendant la session live
+Exec=systemd-inhibit --what=idle:sleep:handle-lid-switch --who=KuilingaLive --why="Session live KuilingaOS" --mode=block sleep infinity
+X-KDE-autostart-phase=1
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+EOF
+chmod +x /home/kuilinga/.config/autostart/kuilinga-live-no-lock.desktop
+
+# ─────────────────────────────────────────────────────────
+# 2. RACCOURCIS BUREAU (une seule écriture : ~/Bureau -> ~/Desktop)
+# ─────────────────────────────────────────────────────────
+mkdir -p /home/kuilinga/Desktop
+
+app_desktop() {
+    if [ -f "/usr/local/share/applications/$1.desktop" ]; then
+        echo "/usr/local/share/applications/$1.desktop"
+    else
+        echo "/usr/share/applications/$1.desktop"
+    fi
+}
+
+for app in kuilinga-install kuilinga-control-center kuilinga-office kuilinga-word kuilinga-excel kuilinga-powerpoint kuilinga-pdf firefox; do
+    f="$(app_desktop "${app}")"
+    if [ -f "$f" ]; then
+        cp -f "$f" /home/kuilinga/Desktop/
+    fi
+done
+
+dolphin="$(app_desktop org.kde.dolphin)"
+if [ -f "${dolphin}" ]; then
+    cp -f "${dolphin}" /home/kuilinga/Desktop/fichiers.desktop
+fi
+
+chmod +x /home/kuilinga/Desktop/*.desktop 2>/dev/null || true
+
+# ─────────────────────────────────────────────────────────
+# 3. RACCOURCIS CLAVIER GLOBAUX (session live : Meta+L désactivé)
+# ─────────────────────────────────────────────────────────
+cat > /home/kuilinga/.config/kglobalshortcutsrc << 'EOF'
+[krunner.desktop]
+_launch=Meta+Space\tAlt+Space,Alt+Space\tAlt+F2\tSearch,Ouvrir KRunner
+
+[org.kde.dolphin.desktop]
+_launch=Meta+E,Meta+E,Fichiers
+
+[org.kde.plasma-systemmonitor.desktop]
+_launch=Ctrl+Shift+Esc,Ctrl+Shift+Esc,Gestionnaire de Tâches
+
+[kwin]
+Show Desktop=Meta+D,Meta+D,Afficher le bureau
+
+# Live : désactiver Meta+L / Verrouiller la session (Plasma 5 et 6)
+[ksmserver]
+Lock Session=none,Meta+L\tScreensaver,Verrouiller la session
+
+[org.kde.ksmserver]
+Lock Session=none,Meta+L\tScreensaver,Verrouiller la session
+EOF
+
+# ─────────────────────────────────────────────────────────
+# 4. MODE INSTALLATION DIRECTE (depuis GRUB kuilinga_install)
+# ─────────────────────────────────────────────────────────
+if grep -q "kuilinga_install" /proc/cmdline; then
+    echo "Mode installation directe détecté. Configuration autostart kuilinga-install..."
+    cat > /home/kuilinga/.config/autostart/kuilinga-install.desktop << 'EOF'
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Installer KuilingaOS
+Exec=sh -c "sleep 5 && konsole --hold -e sudo kuilinga-install"
+Icon=kuilinga-logo
+Terminal=false
+StartupNotify=true
+Categories=System;
+EOF
+    chmod +x /home/kuilinga/.config/autostart/kuilinga-install.desktop
+fi
+
+# ─────────────────────────────────────────────────────────
+# 8. CREDENTIALS LIVE (bureau) + PERMISSIONS
+# ─────────────────────────────────────────────────────────
+mkdir -p /home/kuilinga/Desktop   # ~/Bureau est un lien vers Desktop (/etc/skel)
+cat > /home/kuilinga/Desktop/MOT-DE-PASSE-LIVE.txt << EOF
+KuilingaOS — session live
+=========================
+Utilisateur : kuilinga
+Mot de passe (sudo) : ${LIVE_PASS}
+
+- La session s'ouvre automatiquement (pas besoin de ce mot de passe pour le bureau).
+- Il sert pour les actions administrateur (sudo) hors installateur.
+- L'installateur « Installer KuilingaOS » n'exige pas de mot de passe (sudo dédié).
+- SSH est désactivé par défaut. Pare-feu : firewalld.
+- Root est verrouillé.
+
+Ne communiquez ce fichier que sur un réseau de confiance.
+EOF
+chmod 600 /home/kuilinga/Desktop/MOT-DE-PASSE-LIVE.txt 2>/dev/null || true
+
+chown -R kuilinga:kuilinga /home/kuilinga
+chmod +x /usr/share/applications/kuilinga-install.desktop 2>/dev/null || true
+
+# Pare-feu : activé statiquement par le profil (multi-user.target.wants/firewalld.service).
+# SSH : jamais activé par le profil. Aucun « systemctl enable/disable/mask » ici :
+# chacun recharge toute la configuration systemd en plein démarrage, pendant que SDDM
+# attend ce service (≈ 17 s mesurées pour les trois appels précédents).
+
+# SSH seulement avec kuilinga_debug=1 (labo) ; --no-block : SDDM n'attend pas sshd.
+if grep -qE '(^|[[:space:]])kuilinga_debug=1([[:space:]]|$)' /proc/cmdline 2>/dev/null; then
+    if [ -f /etc/ssh/sshd_config.d/10-archiso.conf ]; then
+        echo "Mode kuilinga_debug=1 : démarrage sshd (PasswordAuthentication yes, PermitRootLogin no)"
+        sed -i 's/^PasswordAuthentication .*/PasswordAuthentication yes/' /etc/ssh/sshd_config.d/10-archiso.conf
+        sed -i 's/^PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config.d/10-archiso.conf
+        systemctl start --no-block sshd.service 2>/dev/null || true
+    fi
+fi
+
+echo "Initialisation KuilingaOS terminée avec succès!"
+

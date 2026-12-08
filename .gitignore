@@ -1,0 +1,11 @@
+# Artéfacts de build makepkg & dépôt local
+repo/
+*.pkg.tar.zst
+*.pkg.tar.zst.sig
+packages/*/pkg/
+packages/*/src/
+packages/*/*.pkg.tar.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

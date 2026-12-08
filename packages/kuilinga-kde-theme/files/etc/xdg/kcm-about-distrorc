@@ -1,0 +1,5 @@
+[General]
+LogoPath=/usr/share/pixmaps/kuilinga-logo.png
+Website=https://kuilinga.tech
+Variant=Desktop Administration & Bureautique
+UseOSReleaseVersion=true

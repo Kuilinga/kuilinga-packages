@@ -1,0 +1,40 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-base
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS base system configuration, security hardening and defaults'
+arch=('any')
+url='https://github.com/TALLHAMADOU/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=(
+  'networkmanager'
+  'firewalld'
+  'zram-generator'
+  'libpwquality'
+  'fontconfig'
+  'ttf-liberation'
+  'ttf-carlito'
+  'ttf-caladea'
+  'inter-font'
+  'ttf-fira-code'
+)
+backup=(
+  'etc/sysctl.d/99-kuilinga-security.conf'
+  'etc/NetworkManager/conf.d/30-mac-randomization.conf'
+  'etc/security/pwquality.conf'
+  'etc/systemd/zram-generator.conf'
+)
+
+package() {
+  local s="${startdir}/files"
+
+  install -Dm644 "${s}/etc/kuilinga-os-release" "${pkgdir}/usr/share/kuilinga/os-release"
+  install -Dm644 "${s}/etc/sysctl.d/99-kuilinga-security.conf" "${pkgdir}/etc/sysctl.d/99-kuilinga-security.conf"
+  install -Dm644 "${s}/etc/NetworkManager/conf.d/30-mac-randomization.conf" "${pkgdir}/etc/NetworkManager/conf.d/30-mac-randomization.conf"
+  install -Dm644 "${s}/etc/security/pwquality.conf" "${pkgdir}/etc/security/pwquality.conf"
+  install -Dm644 "${s}/etc/systemd/zram-generator.conf" "${pkgdir}/etc/systemd/zram-generator.conf"
+  install -Dm644 "${s}/etc/fonts/conf.d/60-kuilinga-metric-aliases.conf" "${pkgdir}/etc/fonts/conf.d/60-kuilinga-metric-aliases.conf"
+  install -Dm644 "${s}/etc/ssh/sshd_config.d/10-kuilinga.conf" "${pkgdir}/etc/ssh/sshd_config.d/10-kuilinga.conf"
+  install -Dm644 "${s}/etc/skel/.config/kxkbrc" "${pkgdir}/etc/skel/.config/kxkbrc"
+  install -Dm644 "${s}/etc/skel/.config/kglobalshortcutsrc" "${pkgdir}/etc/skel/.config/kglobalshortcutsrc"
+}

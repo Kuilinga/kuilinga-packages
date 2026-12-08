@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Installer KuilingaOS
+GenericName=System Installer
+Name[fr]=Installer KuilingaOS
+Comment=Installer KuilingaOS sur le disque dur (Kuilinga Install)
+Comment[fr]=Installer KuilingaOS sur le disque dur (Kuilinga Install)
+Exec=konsole --hold -e sudo kuilinga-install
+Icon=kuilinga-logo
+Terminal=false
+StartupNotify=true
+Categories=System;

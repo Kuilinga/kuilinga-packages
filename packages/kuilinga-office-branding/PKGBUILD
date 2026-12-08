@@ -1,0 +1,32 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-office-branding
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='Kuilinga Office launchers, Wayland/VM fixes, OnlyOffice 10.0 branding, dark defaults and OpenDocument MIME'
+arch=('any')
+url='https://github.com/TALLHAMADOU/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=('onlyoffice-bin' 'xorg-xwayland')
+
+package() {
+  local s="${startdir}/files"
+  local b
+
+  install -Dm644 "${s}/usr/lib/kuilinga/office-launch.sh" "${pkgdir}/usr/lib/kuilinga/office-launch.sh"
+  install -Dm755 "${s}/usr/lib/kuilinga/apply-office-branding.sh" "${pkgdir}/usr/lib/kuilinga/apply-office-branding.sh"
+  install -Dm644 "${s}/usr/share/libalpm/hooks/90-kuilinga-office-branding.hook" \
+                 "${pkgdir}/usr/share/libalpm/hooks/90-kuilinga-office-branding.hook"
+
+  for b in kuilinga-office kuilinga-word kuilinga-excel kuilinga-powerpoint kuilinga-pdf; do
+    install -Dm755 "${s}/usr/bin/${b}" "${pkgdir}/usr/bin/${b}"
+    install -Dm644 "${s}/usr/share/applications/${b}.desktop" "${pkgdir}/usr/share/applications/${b}.desktop"
+    install -Dm644 "${s}/usr/share/icons/hicolor/scalable/apps/${b}.svg" \
+                   "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${b}.svg"
+  done
+
+  install -dm755 "${pkgdir}/usr/share/kuilinga/branding"
+  cp -a "${s}/usr/share/kuilinga/branding/onlyoffice" "${pkgdir}/usr/share/kuilinga/branding/"
+
+  install -Dm644 "${s}/etc/skel/.config/onlyoffice/DesktopEditors.conf" "${pkgdir}/etc/skel/.config/onlyoffice/DesktopEditors.conf"
+  install -Dm644 "${s}/etc/skel/.config/mimeapps.list" "${pkgdir}/etc/skel/.config/mimeapps.list"
+}

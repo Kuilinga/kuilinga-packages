@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Kuilinga Word : sans argument, nouveau document ; sinon ouvre les fichiers (%U).
+# shellcheck source=/usr/lib/kuilinga/office-launch.sh
+source /usr/lib/kuilinga/office-launch.sh
+kuilinga_office_open "--new:word" "$@"

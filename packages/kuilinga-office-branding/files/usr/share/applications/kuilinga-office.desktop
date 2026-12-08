@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Kuilinga Office
+GenericName=Suite Bureautique
+Comment=Gérez tous vos documents, feuilles de calcul et présentations avec Kuilinga Office
+Exec=kuilinga-office %U
+Icon=kuilinga-office
+Terminal=false
+Type=Application
+Categories=Office;Utility;
+StartupNotify=true
+StartupWMClass=DesktopEditors
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/msword;application/vnd.ms-excel;application/vnd.ms-powerpoint;

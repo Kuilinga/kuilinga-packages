@@ -1,0 +1,15 @@
+[Unit]
+Description=Initialisation système KuilingaOS
+After=systemd-sysusers.service systemd-tmpfiles-setup.service
+Before=sddm.service getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/kuilinga-init
+RemainAfterExit=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+

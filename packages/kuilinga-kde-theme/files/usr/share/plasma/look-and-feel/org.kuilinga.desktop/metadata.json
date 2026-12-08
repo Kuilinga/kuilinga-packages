@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "org.kuilinga.desktop",
+        "Name": "KuilingaOS",
+        "Description": "Thème et écran de démarrage personnalisés pour KuilingaOS",
+        "ServiceTypes": [
+            "Plasma/LookAndFeel"
+        ],
+        "Category": "LookAndFeel"
+    },
+    "KPackageStructure": "Plasma/LookAndFeel"
+}

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Kuilinga PowerPoint
+GenericName=Présentation
+Comment=Créez des présentations dynamiques avec Kuilinga PowerPoint (Similaire à PowerPoint)
+Exec=kuilinga-powerpoint %U
+Icon=kuilinga-powerpoint
+Terminal=false
+Type=Application
+Categories=Office;Presentation;Utility;
+StartupNotify=true
+StartupWMClass=DesktopEditors
+MimeType=application/vnd.ms-powerpoint;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.oasis.opendocument.presentation;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=Nouvelle présentation
+Exec=kuilinga-powerpoint

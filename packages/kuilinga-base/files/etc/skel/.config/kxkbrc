@@ -1,0 +1,7 @@
+[$Version]
+update_info=kxkb.upd:remove-empty-lists,kxkb.upd:add-back-keysort
+
+[Layout]
+LayoutList=fr
+Use=true
+VariantList=oss

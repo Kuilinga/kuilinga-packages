@@ -1,0 +1,30 @@
+name: CI — Quality & Package Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-and-build:
+    name: Quality Gate & makepkg
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build & lint tools
+        run: |
+          pacman -Syu --noconfirm --needed bash python shellcheck git
+
+      - name: Run quality gate
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/quality-gate.sh
+
+      - name: Build all packages as non-root builder
+        run: |
+          useradd -m builder
+          chown -R builder:builder "${GITHUB_WORKSPACE}"
+          su - builder -c "cd '${GITHUB_WORKSPACE}' && ./scripts/build-all.sh"

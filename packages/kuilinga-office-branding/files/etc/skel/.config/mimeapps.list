@@ -1,0 +1,19 @@
+[Default Applications]
+text/html=firefox.desktop
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler/https=firefox.desktop
+x-scheme-handler/about=firefox.desktop
+x-scheme-handler/unknown=firefox.desktop
+text/plain=org.kde.kwrite.desktop
+application/msword=kuilinga-word.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=kuilinga-word.desktop
+application/vnd.oasis.opendocument.text=kuilinga-word.desktop
+application/rtf=kuilinga-word.desktop
+application/vnd.ms-excel=kuilinga-excel.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=kuilinga-excel.desktop
+application/vnd.oasis.opendocument.spreadsheet=kuilinga-excel.desktop
+text/csv=kuilinga-excel.desktop
+application/vnd.ms-powerpoint=kuilinga-powerpoint.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=kuilinga-powerpoint.desktop
+application/vnd.oasis.opendocument.presentation=kuilinga-powerpoint.desktop
+application/pdf=kuilinga-pdf.desktop

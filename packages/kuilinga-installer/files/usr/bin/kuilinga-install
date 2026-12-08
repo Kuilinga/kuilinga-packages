@@ -1,0 +1,1379 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────────────────────
+# kuilinga-install — Installateur guidé de KuilingaOS
+#
+# Installe le système en CLONANT le squashfs live (hors-ligne, identique au live)
+# au lieu d'un pacstrap depuis Internet.
+#
+# Trois modes :
+#   dualboot  À côté de Windows / d'un système existant : crée UNE partition dans
+#             l'espace libre, RÉUTILISE l'ESP existante sans la formater, ajoute
+#             Windows au menu GRUB. Aucune partition existante n'est modifiée.
+#   auto      Efface TOUT le disque (confirmation tapée si des données existent).
+#   manuel    cfdisk + choix des partitions (confirmation tapée avant tout
+#             formatage d'une partition contenant des données).
+#
+# Règle de sécurité : AUCUNE écriture disque avant le récapitulatif final accepté.
+#
+# Étapes : questions → récapitulatif → partitionnement → formatage → clone
+# (unsquashfs) → fstab → config chroot → dé-livification → noyau + initramfs
+# → GRUB → vérification finale → reboot.
+# ─────────────────────────────────────────────────────────────────────────────
+set -Eeuo pipefail
+export NEWT_COLORS='root=white,black border=green,black window=white,black title=brightgreen,black button=black,green actbutton=black,brightgreen checkbox=white,black actcheckbox=black,green entry=white,black label=brightgreen,black listbox=white,black actlistbox=black,green textbox=white,black acttextbox=black,green'
+
+# Bibliothèque de helpers (tests unitaires : scripts/test-install-lib.sh)
+# shellcheck source=/usr/lib/kuilinga/install-lib.sh
+if [[ -f /usr/lib/kuilinga/install-lib.sh ]]; then
+    # shellcheck disable=SC1091
+    source /usr/lib/kuilinga/install-lib.sh
+elif [[ -f "$(dirname "$0")/../lib/kuilinga/install-lib.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "$(dirname "$0")/../lib/kuilinga/install-lib.sh"
+else
+    echo "ERREUR: install-lib.sh introuvable" >&2
+    exit 1
+fi
+
+# Fonction pour maintenir la console ouverte en cas d'erreur inattendue (évite la fermeture de konsole)
+show_error() {
+    local parent_lineno="$1"
+    local exit_code="$2"
+    if [[ "${exit_code}" -eq 0 ]]; then
+        exit 0
+    fi
+    echo
+    echo "❌ Une erreur est survenue à la ligne ${parent_lineno} (code de retour: ${exit_code})"
+    echo "Consultez le journal : ${LOG_FILE:-/var/log/kuilinga-install.log}"
+    if [[ "${DISK_WRITTEN:-false}" == "true" ]]; then
+        echo "Le disque ${DISK:-?} a été modifié. Ne redémarrez pas sur ce disque avant diagnostic."
+        if [[ "${INSTALL_MODE:-}" == "dualboot" ]]; then
+            echo "Mode dual boot : seules la nouvelle partition et l'ESP (fichiers EFI/KuilingaOS) ont été touchées."
+            echo "Sauvegarde de la table GPT : ${GPT_BACKUP:-(aucune)}"
+        fi
+    else
+        echo "Aucune écriture n'a été faite sur le disque."
+    fi
+    echo "Appuyez sur Entrée pour fermer cette fenêtre..."
+    read -r
+    exit "${exit_code}"
+}
+trap 'show_error ${LINENO} $?' ERR
+
+# Localise dynamiquement l'image squashfs live (bootmnt, copytoram, etc.).
+SFS=""
+shopt -s nullglob
+for f in \
+    /run/archiso/bootmnt/kuilinga/x86_64/airootfs.sfs \
+    /run/archiso/bootmnt/*/x86_64/airootfs.sfs \
+    /run/archiso/copytoram/airootfs.sfs \
+    /run/archiso/sfs/airootfs.sfs
+do
+    if [[ -f "${f}" ]]; then SFS="${f}"; break; fi
+done
+shopt -u nullglob
+if [[ -z "${SFS}" ]]; then
+    SFS="$(find /run/archiso -name 'airootfs.sfs' 2>/dev/null | head -n1 || true)"
+fi
+
+TARGET="/mnt"
+LOG_FILE="/var/log/kuilinga-install.log"
+LOCK_FILE="/run/kuilinga-install.lock"
+USE_LUKS=false
+LUKS_NAME="cryptroot"
+# Avec LUKS, /boot est une partition ext4 NON chiffrée : GRUB n'a pas à ouvrir le
+# conteneur (pas de GRUB_ENABLE_CRYPTODISK, clavier QWERTY de GRUB, LUKS2/argon2
+# non pris en charge, double saisie). La phrase est demandée UNE fois, par le hook
+# « encrypt » de l'initramfs, avec le clavier configuré (hook keymap avant encrypt).
+BOOT_MIB=1024
+BOOT_PART=""
+ROOT_PHYS=""
+LUKS_PASS=""
+INSTALL_OK=false
+DISK_WRITTEN=false
+CREATE_SWAP=false
+SWAP_MIB=0
+INSTALL_MODE=""
+FORMAT_ESP=true
+ESP=""
+SWAP=""
+ROOT=""
+WIN_BOOT=false
+ESP_FREE_MIB=0
+FREE_MIB=0
+HAS_WIN=false
+HAS_BITLOCKER=false
+GPT_BACKUP=""
+DB_START=""
+DB_END=""
+
+# Valeurs par défaut KuilingaOS
+DEF_HOSTNAME="kuilinga"
+DEF_USER="kuilinga"
+DEF_LOCALE="fr_FR.UTF-8"
+DEF_KEYMAP="fr"
+DEF_TZ="Africa/Ouagadougou"
+
+die()  {
+    log "ERREUR: $1"
+    whiptail --title "Erreur Kuilinga Install" --msgbox "$1
+
+Journal : ${LOG_FILE}" 20 76 2>/dev/null || echo "ERREUR: $1" >&2
+    exit 1
+}
+info() { whiptail --title "KuilingaOS" --msgbox "$1" 20 76; }
+log()  { echo "[$(date -Iseconds)] $*" | tee -a "${LOG_FILE}" 2>/dev/null || echo "$*"; }
+
+# Confirmation forte : l'utilisateur doit taper le mot exact (pas de « Entrée » par réflexe)
+confirm_typed() {
+    local title="$1" text="$2" word="${3:-EFFACER}" answer
+    answer=$(whiptail --title "${title}" --inputbox "${text}
+
+Pour confirmer, tapez exactement : ${word}
+(toute autre saisie annule)" 22 76 "" 3>&1 1>&2 2>&3) || return 1
+    [[ "${answer}" == "${word}" ]]
+}
+
+# Partitions d'un disque, 3 colonnes normalisées « NOM FSTYPE PARTTYPE » (none si vide)
+kuilinga_describe_parts() {
+    local disk="$1" p fs pt
+    lsblk -lnpo NAME,TYPE "${disk}" 2>/dev/null | awk '$2=="part"{print $1}' | while read -r p; do
+        fs="$(lsblk -dno FSTYPE "${p}" 2>/dev/null | tr -d '[:space:]' || true)"
+        [[ -n "${fs}" ]] || fs="$(blkid -o value -s TYPE "${p}" 2>/dev/null || true)"
+        pt="$(lsblk -dno PARTTYPE "${p}" 2>/dev/null | tr -d '[:space:]' || true)"
+        echo "${p} ${fs:-none} ${pt:-none}"
+    done
+}
+
+# Liste lisible (pour les écrans de confirmation)
+human_parts() {
+    lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTTYPENAME "$1" 2>/dev/null \
+        || lsblk -o NAME,SIZE,FSTYPE,LABEL "$1"
+}
+
+list_parts() {
+    lsblk -lnpo NAME,TYPE "$1" 2>/dev/null | awk '$2=="part"{print $1}'
+}
+
+# Relit la table de partitions et attend udev
+settle_disk() {
+    partprobe "$1" 2>/dev/null || true
+    udevadm settle --timeout=15 2>/dev/null || true
+    sleep 1
+}
+
+# Attend qu'un nœud de partition existe (NVMe/USB lents)
+wait_part() {
+    local p="$1"
+    for _ in $(seq 1 15); do
+        [[ -b "${p}" ]] && return 0
+        sleep 1
+        udevadm settle --timeout=5 2>/dev/null || true
+    done
+    die "La partition ${p} n'est pas apparue après le partitionnement."
+}
+
+# Libère un disque avant effacement complet (swap, montages, LVM, LUKS)
+release_disk() {
+    local disk="$1" p vg
+    while IFS= read -r p; do
+        [[ -n "${p}" && "${p}" != "${disk}" ]] || continue
+        swapoff "${p}" 2>/dev/null || true
+        umount -R "${p}" 2>/dev/null || true
+    done < <(lsblk -lnpo NAME "${disk}" 2>/dev/null | tac)
+    if command -v pvs >/dev/null 2>&1; then
+        for p in $(list_parts "${disk}"); do
+            vg="$(pvs --noheadings -o vg_name "${p}" 2>/dev/null | tr -d '[:space:]' || true)"
+            [[ -n "${vg}" ]] && vgchange -an "${vg}" >/dev/null 2>&1 || true
+        done
+    fi
+    lsblk -lnpo NAME,TYPE "${disk}" 2>/dev/null | awk '$2=="crypt"{print $1}' | while read -r p; do
+        cryptsetup close "${p}" 2>/dev/null || true
+    done
+    settle_disk "${disk}"
+}
+
+# True si le disque héberge le média live
+is_live_boot_disk() {
+    local disk="$1" src parent
+    disk="$(readlink -f "${disk}")"
+    for mnt in /run/archiso/bootmnt /run/archiso/copytoram /run/archiso/img_dev; do
+        src="$(findmnt -n -o SOURCE "${mnt}" 2>/dev/null || true)"
+        [[ -n "${src}" ]] || continue
+        parent="$(kuilinga_disk_of "${src}" || true)"
+        kuilinga_same_disk "${disk}" "${parent}" && return 0
+    done
+    if findmnt -n /run/archiso/bootmnt >/dev/null 2>&1; then
+        src="$(findmnt -n -o SOURCE /run/archiso/bootmnt 2>/dev/null || true)"
+        if [[ "${src}" == /dev/loop* ]]; then
+            local backing
+            backing="$(losetup -n -O BACK-FILE "${src}" 2>/dev/null || true)"
+            if [[ -n "${backing}" ]]; then
+                parent="$(df -P "${backing}" 2>/dev/null | awk 'NR==2{print $1}')"
+                parent="$(kuilinga_disk_of "${parent}" || true)"
+                kuilinga_same_disk "${disk}" "${parent}" && return 0
+            fi
+        fi
+    fi
+    return 1
+}
+
+# Secure Boot actif ? (GRUB non signé → le système installé ne démarrerait pas)
+secure_boot_enabled() {
+    local f
+    f="$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -n1 || true)"
+    [[ -n "${f}" ]] || return 1
+    [[ "$(od -An -t u1 -j4 -N1 "${f}" 2>/dev/null | tr -d '[:space:]')" == "1" ]]
+}
+
+# Inspecte l'ESP en lecture seule : Windows présent ? espace libre (MiB) ?
+inspect_esp() {
+    local esp="$1" mp
+    mp="$(mktemp -d /tmp/kuilinga-esp.XXXXXX)"
+    ESP_FREE_MIB=0
+    if mount -o ro "${esp}" "${mp}" 2>/dev/null; then
+        [[ -e "${mp}/EFI/Microsoft/Boot/bootmgfw.efi" ]] && WIN_BOOT=true
+        ESP_FREE_MIB=$(( $(df -Pk "${mp}" | awk 'NR==2{print $4}') / 1024 ))
+        umount "${mp}" 2>/dev/null || true
+    fi
+    rmdir "${mp}" 2>/dev/null || true
+}
+
+ask_luks_passphrase() {
+    USE_LUKS=true
+    while :; do
+        LUKS_PASS=$(whiptail --title "Phrase secrète LUKS" --passwordbox \
+"Phrase secrète de chiffrement (min. 8 caractères).
+
+Vous devrez la saisir à CHAQUE démarrage du PC." 12 70 3>&1 1>&2 2>&3) || exit 0
+        LUKS_PASS2=$(whiptail --title "Phrase secrète LUKS" --passwordbox \
+"Confirmez la phrase secrète :" 10 60 3>&1 1>&2 2>&3) || exit 0
+        if [[ "${LUKS_PASS}" == "${LUKS_PASS2}" ]] && kuilinga_valid_password "${LUKS_PASS}" 8; then
+            LUKS_PASS2=""
+            unset LUKS_PASS2
+            break
+        fi
+        LUKS_PASS2=""
+        unset LUKS_PASS2
+        whiptail --title "Erreur" --msgbox "Phrases vides, différentes, ou trop courtes (< 8)." 10 60
+    done
+}
+
+# Écrit/remplace une variable dans /etc/default/grub de la cible
+set_grub_var() {
+    local key="$1" value="$2" file="${TARGET}/etc/default/grub"
+    touch "${file}"
+    if grep -q "^#\?${key}=" "${file}"; then
+        sed -i "s|^#\?${key}=.*|${key}=${value}|" "${file}"
+    else
+        echo "${key}=${value}" >> "${file}"
+    fi
+}
+
+cleanup() {
+    if [[ "${INSTALL_OK}" != "true" && "${INSTALL_MODE:-}" == "dualboot" && "${GRUB_WRITTEN:-false}" == "true" ]]; then
+        # Éviter de laisser Windows en grub rescue> si échec après grub-install
+        rm -rf "${TARGET}/boot/efi/EFI/KuilingaOS" 2>/dev/null || true
+        if command -v efibootmgr >/dev/null 2>&1; then
+            local bnum
+            bnum="$(efibootmgr 2>/dev/null | awk '/KuilingaOS/{sub(/^Boot/,"",$1); sub(/\*$/,"",$1); print $1; exit}')"
+            [[ -n "${bnum}" ]] && efibootmgr -b "${bnum}" -B >/dev/null 2>&1 || true
+        fi
+    fi
+    umount -R "${TARGET}/boot/efi" 2>/dev/null || true
+    umount -R "${TARGET}" 2>/dev/null || true
+    if [[ "${INSTALL_OK}" != "true" ]]; then
+        [[ -n "${SWAP}" ]] && swapoff "${SWAP}" 2>/dev/null || true
+        if [[ "${USE_LUKS}" == "true" ]]; then
+            cryptsetup close "${LUKS_NAME}" 2>/dev/null || true
+        fi
+        # En dual boot, restaurer automatiquement la table GPT d'origine si l'install
+        # a échoué après le partitionnement (aucune partition orpheline laissée).
+        if [[ "${INSTALL_MODE:-}" == "dualboot" && -n "${DISK:-}" && -n "${GPT_BACKUP:-}" && -s "${GPT_BACKUP}" ]]; then
+            if sfdisk "${DISK}" < "${GPT_BACKUP}" >/dev/null 2>&1; then
+                partprobe "${DISK}" 2>/dev/null || true
+                log "Rollback dual boot : table GPT d'origine restaurée depuis ${GPT_BACKUP}"
+            fi
+        fi
+    fi
+}
+trap cleanup EXIT
+
+mkdir -p "$(dirname "${LOG_FILE}")" 2>/dev/null || true
+: > "${LOG_FILE}" 2>/dev/null || LOG_FILE="/tmp/kuilinga-install.log"
+log "=== kuilinga-install démarré ==="
+
+# ── Pré-requis ───────────────────────────────────────────────────────────────
+[[ $EUID -eq 0 ]] || die "Cet installateur doit être lancé en root (sudo kuilinga-install)."
+[[ -d /run/archiso ]] || die "Environnement live introuvable (/run/archiso). Lancez l'installateur depuis l'ISO KuilingaOS."
+
+# Une seule instance à la fois (autostart + raccourci + tty1 ne doivent pas se concurrencer)
+exec 9>"${LOCK_FILE}"
+flock -n 9 || die "Un autre installateur KuilingaOS est déjà en cours d'exécution.
+Fermez-le ou attendez sa fin."
+
+for cmd in whiptail unsquashfs genfstab sfdisk blkid blockdev partprobe udevadm arch-chroot flock; do
+    command -v "${cmd}" >/dev/null 2>&1 || die "Commande requise introuvable : ${cmd}"
+done
+[[ -n "${SFS}" && -f "${SFS}" ]] || die "Image système live (airootfs.sfs) introuvable.
+
+Contenu détecté :
+$(find /run/archiso -maxdepth 5 -name '*.sfs' 2>/dev/null || echo '(aucun .sfs)')
+
+(installateur prévu pour le live KuilingaOS)."
+
+if [[ -d /sys/firmware/efi ]]; then FIRMWARE="UEFI"; else FIRMWARE="BIOS"; fi
+
+# Taille minimale : basée sur la taille DÉCOMPRESSÉE du système (pas le squashfs)
+SFS_MIB=$(( $(stat -c%s "${SFS}") / 1024 / 1024 ))
+SYS_MIB=""
+SYS_SIZE_SOURCE=""
+if [[ -d /run/archiso/airootfs ]]; then
+    whiptail --title "KuilingaOS" --infobox "Analyse de la taille du système…" 8 50 || true
+    SYS_MIB="$(timeout 180 du -smx --apparent-size /run/archiso/airootfs 2>/dev/null | awk '{print $1}' || true)"
+    SYS_SIZE_SOURCE="airootfs"
+fi
+if ! [[ "${SYS_MIB}" =~ ^[0-9]+$ ]] || (( SYS_MIB <= SFS_MIB )); then
+    SYS_MIB="$(kuilinga_squashfs_uncompressed_mib "${SFS}" || true)"
+    SYS_SIZE_SOURCE="squashfs-file-list"
+fi
+if ! [[ "${SYS_MIB}" =~ ^[0-9]+$ ]] || (( SYS_MIB <= SFS_MIB )); then
+    # Dernier recours si unsquashfs ne peut pas lire l'image : estimation
+    # conservatrice, conservée pour ne jamais sous-évaluer l'espace requis.
+    SYS_MIB=$(( SFS_MIB * 3 ))
+    SYS_SIZE_SOURCE="compressed-size-fallback"
+fi
+MIN_ROOT_MIB="$(kuilinga_min_root_mib "${SYS_MIB}")"          # libre requis après formatage
+MIN_PART_MIB="$(kuilinga_min_root_part_mib "${MIN_ROOT_MIB}")" # taille de partition minimale
+REC_ROOT_MIB="$(kuilinga_recommended_root_mib "${MIN_ROOT_MIB}")"
+log "SFS=${SFS} SFS_MIB=${SFS_MIB} SYS_MIB=${SYS_MIB} SYS_SIZE_SOURCE=${SYS_SIZE_SOURCE} MIN_ROOT_MIB=${MIN_ROOT_MIB} MIN_PART_MIB=${MIN_PART_MIB} REC_ROOT_MIB=${REC_ROOT_MIB} FIRMWARE=${FIRMWARE}"
+
+# ── Bienvenue ────────────────────────────────────────────────────────────────
+whiptail --title "Kuilinga Install" --yesno \
+"Bienvenue dans l'installateur de KuilingaOS.
+
+Mode de démarrage détecté : ${FIRMWARE}
+Système à installer : ~$(( SYS_MIB / 1024 )) Go
+Espace minimum pour KuilingaOS : ~$(( MIN_PART_MIB / 1024 + 1 )) Go
+Espace conseillé (documents, mises à jour) : ~$(( REC_ROOT_MIB / 1024 + 1 )) Go ou plus
+
+IMPORTANT si Windows est installé sur ce PC :
+  • sauvegardez vos fichiers importants avant de continuer ;
+  • utilisez le mode « À côté de Windows » (dual boot).
+
+Aucune modification ne sera faite avant le récapitulatif final.
+
+Voulez-vous continuer ?" 22 74 || { clear; echo "Installation annulée."; exit 0; }
+
+if [[ "${FIRMWARE}" == "UEFI" ]] && secure_boot_enabled; then
+    whiptail --title "Secure Boot actif" --yesno --defaultno \
+"Secure Boot est ACTIVÉ sur ce PC.
+
+KuilingaOS utilise GRUB non signé : le système installé ne démarrera pas
+tant que Secure Boot est actif.
+
+Recommandé : quittez, désactivez Secure Boot dans le BIOS/UEFI,
+puis relancez l'installation.
+
+Continuer quand même ?" 18 74 || { clear; exit 0; }
+fi
+
+# ── 1. Choix du disque ───────────────────────────────────────────────────────
+MENU_ITEMS=()
+while read -r name type; do
+    [[ "${type}" == "disk" ]] || continue
+    [[ "${name}" =~ (boot[0-9]+|rpmb)$ || "${name}" == /dev/zram* ]] && continue
+    size="$(lsblk -dno SIZE "${name}" 2>/dev/null | tr -d '[:space:]')"
+    model="$(lsblk -dno MODEL "${name}" 2>/dev/null | sed 's/[[:space:]]*$//')"
+    tag=""
+    if kuilinga_describe_parts "${name}" | kuilinga_has_windows; then tag=" [Windows détecté]"; fi
+    if is_live_boot_disk "${name}"; then tag=" [clé live — interdit]"; fi
+    MENU_ITEMS+=("${name}" "${size} ${model:-disque}${tag}")
+done < <(lsblk -dpno NAME,TYPE -e7,11 2>/dev/null)
+[[ ${#MENU_ITEMS[@]} -gt 0 ]] || die "Aucun disque détecté.
+
+Sur beaucoup de portables, le disque NVMe est caché quand le contrôleur
+est en mode « Intel RST / RAID ». Passez-le en « AHCI » dans le BIOS
+(attention : Windows doit être préparé avant ce changement)."
+
+DISK=$(whiptail --title "Disque cible" --menu \
+"Choisissez le disque sur lequel installer KuilingaOS :" \
+20 76 8 "${MENU_ITEMS[@]}" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+
+if is_live_boot_disk "${DISK}"; then
+    die "Le disque ${DISK} est le support d'installation live.
+
+Choisissez un autre disque (disque interne), pas la clé USB de boot."
+fi
+
+PART="$(kuilinga_part_prefix "${DISK}")"
+DISK_DESC="$(kuilinga_describe_parts "${DISK}")"
+PTTYPE="$(blkid -o value -s PTTYPE "${DISK}" 2>/dev/null || lsblk -dno PTTYPE "${DISK}" 2>/dev/null || true)"
+PTTYPE="$(echo "${PTTYPE}" | tr -d '[:space:]')"
+HAS_WIN=false;  kuilinga_has_windows   <<< "${DISK_DESC}" && HAS_WIN=true
+HAS_DATA=false; kuilinga_has_data      <<< "${DISK_DESC}" && HAS_DATA=true
+kuilinga_has_bitlocker <<< "${DISK_DESC}" && HAS_BITLOCKER=true
+EXISTING_ESP="$(kuilinga_find_esp <<< "${DISK_DESC}" || true)"
+log "DISK=${DISK} PTTYPE=${PTTYPE:-aucune} HAS_WIN=${HAS_WIN} HAS_DATA=${HAS_DATA} BITLOCKER=${HAS_BITLOCKER} ESP=${EXISTING_ESP:-aucune}"
+log "Partitions avant installation :
+${DISK_DESC}"
+
+# Clé démarrée en BIOS/Legacy alors que le disque est un système UEFI (cas le plus
+# fréquent d'échec sur un vrai PC) : on arrête avant de casser quoi que ce soit.
+if [[ "${FIRMWARE}" == "BIOS" && ( -n "${EXISTING_ESP}" || "${HAS_WIN}" == "true" ) ]]; then
+    whiptail --title "Mode de démarrage incorrect" --yesno \
+"La clé KuilingaOS a démarré en mode BIOS / Legacy (CSM),
+mais ce disque contient un système UEFI${EXISTING_ESP:+ (partition EFI ${EXISTING_ESP})}.
+
+Installer dans ce mode rendrait le PC non démarrable et empêche le dual boot.
+
+À FAIRE : redémarrez, ouvrez le menu de démarrage (F12, F9, F11 ou Échap)
+et choisissez l'entrée « UEFI: <votre clé USB> ».
+
+Quitter maintenant ? (Oui = quitter, recommandé)" 20 76 && { clear; exit 0; }
+fi
+
+# ── 1b. Mode d'installation ──────────────────────────────────────────────────
+MODE_ITEMS=()
+DUALBOOT_NOTE=""
+if [[ "${HAS_DATA}" == "true" ]]; then
+    if [[ "${FIRMWARE}" == "UEFI" && "${PTTYPE}" == "gpt" && -n "${EXISTING_ESP}" ]]; then
+        MODE_ITEMS+=("dualboot" "À côté de Windows / du système existant (recommandé)")
+    else
+        DUALBOOT_NOTE="
+(Dual boot indisponible : il faut un démarrage UEFI, un disque GPT et une
+ partition EFI existante. Démarrage=${FIRMWARE}, table=${PTTYPE:-aucune}.)"
+    fi
+fi
+MODE_ITEMS+=("auto"   "Effacer TOUT le disque et installer KuilingaOS seul")
+MODE_ITEMS+=("manuel" "Manuel — partitionner avec cfdisk (utilisateurs avancés)")
+
+if [[ "${HAS_DATA}" == "true" ]]; then
+    MODE_TEXT="Le disque ${DISK} contient déjà des données$( [[ "${HAS_WIN}" == "true" ]] && echo " (Windows détecté)" || true).
+
+Que souhaitez-vous faire ?${DUALBOOT_NOTE}"
+else
+    MODE_TEXT="Le disque ${DISK} semble vide. Que souhaitez-vous faire ?"
+fi
+
+INSTALL_MODE=$(whiptail --title "Mode d'installation" --menu "${MODE_TEXT}" \
+    22 78 3 "${MODE_ITEMS[@]}" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+log "Mode choisi : ${INSTALL_MODE}"
+
+case "${INSTALL_MODE}" in
+# ─────────────────────────────────────────────────────────────────────────────
+dualboot)
+    ESP="${EXISTING_ESP}"
+    FORMAT_ESP=false
+    inspect_esp "${ESP}"
+    log "ESP ${ESP} : Windows=${WIN_BOOT} libre=${ESP_FREE_MIB} MiB"
+    (( ESP_FREE_MIB >= 16 )) || die "La partition EFI ${ESP} est presque pleine (${ESP_FREE_MIB} MiB libres).
+
+Il faut au moins 16 MiB libres pour ajouter GRUB. Rien n'a été modifié."
+
+    if [[ "${HAS_WIN}" == "true" ]]; then
+        DUALBOOT_PRECHECK="Avant de continuer, vérifiez que vous avez fait ceci DANS WINDOWS :
+
+ 1. Sauvegardé vos fichiers importants (clé USB / cloud).
+ 2. Réduit la partition C: pour libérer au moins $(( MIN_PART_MIB / 1024 + 1 )) Go
+    (conseillé : $(( REC_ROOT_MIB / 1024 + 1 )) Go ou plus) :
+    Gestion des disques → clic droit sur C: → « Réduire le volume ».
+    (Laissez l'espace « Non alloué », ne créez PAS de partition.)
+ 3. Désactivé le « Démarrage rapide » (Panneau de configuration →
+    Options d'alimentation → Choisir l'action des boutons).
+
+KuilingaOS s'installera UNIQUEMENT dans cet espace non alloué.
+Windows et ses partitions ne seront PAS modifiés.
+
+Ces étapes sont faites ?"
+    else
+        DUALBOOT_PRECHECK="Avant de continuer en dual boot avec le système existant :
+
+ 1. Sauvegardé vos fichiers importants (clé USB / cloud).
+ 2. Libéré au moins $(( MIN_PART_MIB / 1024 + 1 )) Go d'espace « Non alloué »
+    (conseillé : $(( REC_ROOT_MIB / 1024 + 1 )) Go ou plus) sur ${DISK}.
+
+KuilingaOS s'installera UNIQUEMENT dans cet espace non alloué.
+Les partitions existantes et la partition EFI ne seront PAS modifiées.
+En cas d'échec, la table de partitions d'origine est restaurée automatiquement.
+
+Continuer ?"
+    fi
+    whiptail --title "Avant le dual boot" --yesno "${DUALBOOT_PRECHECK}" 24 78 || { clear; exit 0; }
+
+    if [[ "${HAS_BITLOCKER}" == "true" ]]; then
+        whiptail --title "BitLocker détecté" --yesno --defaultno \
+"Une partition chiffrée BitLocker a été détectée.
+
+Après l'installation, Windows peut demander la CLÉ DE RÉCUPÉRATION BitLocker
+au prochain démarrage. Sans cette clé, les données Windows sont inaccessibles.
+
+Récupérez-la maintenant : https://aka.ms/myrecoverykey (compte Microsoft)
+ou suspendez BitLocker dans Windows avant l'installation.
+
+Vous avez la clé de récupération ?" 18 78 || { clear; exit 0; }
+    fi
+
+    SS="$(blockdev --getss "${DISK}")"
+    read -r FREE_START FREE_END FREE_SECTORS < <(sfdisk -F "${DISK}" 2>/dev/null | kuilinga_largest_free_region) || true
+    [[ -n "${FREE_SECTORS:-}" ]] || die "Aucun espace non alloué trouvé sur ${DISK}.
+
+Dans Windows : Gestion des disques → clic droit sur C: → « Réduire le volume »
+pour libérer au moins $(( MIN_PART_MIB / 1024 + 1 )) Go, puis relancez l'installateur.
+
+Rien n'a été modifié."
+    DB_START="$(kuilinga_align_mib_up "${FREE_START}" "${SS}")"
+    DB_END="${FREE_END}"
+    FREE_MIB="$(kuilinga_sectors_to_mib $(( DB_END - DB_START + 1 )) "${SS}")"
+    log "Espace libre retenu : secteurs ${DB_START}-${DB_END} (${FREE_MIB} MiB, secteur ${SS} o)"
+    (( FREE_MIB >= MIN_PART_MIB )) || die "Espace non alloué insuffisant : ${FREE_MIB} MiB disponibles,
+${MIN_PART_MIB} MiB nécessaires.
+
+Dans Windows, réduisez encore C: d'au moins $(( (MIN_PART_MIB - FREE_MIB) / 1024 + 1 )) Go.
+Rien n'a été modifié."
+    ;;
+# ─────────────────────────────────────────────────────────────────────────────
+auto)
+    if [[ "${HAS_DATA}" == "true" ]]; then
+        WARN_WIN=""
+        [[ "${HAS_WIN}" == "true" ]] && WARN_WIN="
+!!! WINDOWS EST INSTALLÉ SUR CE DISQUE : IL SERA DÉFINITIVEMENT SUPPRIMÉ !!!
+Pour garder Windows, annulez et choisissez le mode « À côté de Windows »."
+        confirm_typed "EFFACEMENT TOTAL" \
+"TOUT le disque ${DISK} va être effacé :${WARN_WIN}
+
+$(human_parts "${DISK}")" "EFFACER" \
+            || { clear; echo "Installation annulée (confirmation non saisie)."; exit 0; }
+    else
+        whiptail --title "Confirmation" --yesno --defaultno \
+"Le disque suivant va être TOTALEMENT EFFACÉ :
+
+  ${DISK}
+
+Confirmer ?" 14 70 || { clear; echo "Installation annulée."; exit 0; }
+    fi
+
+    SWAP_MIB="$(kuilinga_recommend_swap_mib)"
+    if whiptail --title "Swap" --yesno \
+"Créer une partition swap d'environ ${SWAP_MIB} MiB ?
+
+Recommandé sur machines avec peu de RAM.
+Non = uniquement racine (+ EFI si UEFI)." 12 70; then
+        CREATE_SWAP=true
+    fi
+    ;;
+# ─────────────────────────────────────────────────────────────────────────────
+manuel)
+    whiptail --title "Partitionnement Manuel" --msgbox \
+"Vous allez ouvrir cfdisk pour le disque :
+  ${DISK}
+
+ATTENTION : cfdisk écrit sur le disque dès que vous choisissez « Write ».
+Ne supprimez pas les partitions Windows si vous voulez le garder.
+
+Conseils :
+$(if [[ "${FIRMWARE}" == "UEFI" ]]; then
+  echo "  • Partition EFI : RÉUTILISEZ celle de Windows si elle existe"
+  echo "    (sinon : type EFI System, ~512M)"
+  echo "  • Partition racine Linux (sera formatée en ext4)"
+else
+  echo "  • Partition BIOS boot (~1M) si le disque est en GPT"
+  echo "  • Partition racine Linux (sera formatée en ext4)"
+fi)
+  • Optionnel : partition Swap
+
+Taille racine : ${MIN_PART_MIB} MiB minimum, ${REC_ROOT_MIB} MiB ou plus conseillés.
+(Le chiffrement LUKS n'est pas proposé en mode manuel.)
+
+Faites Write puis Quit." 24 76
+    clear
+    cfdisk "${DISK}"
+    settle_disk "${DISK}"
+    DISK_DESC="$(kuilinga_describe_parts "${DISK}")"
+
+    mapfile -t PARTS < <(list_parts "${DISK}")
+    [[ ${#PARTS[@]} -gt 0 ]] || die "Aucune partition sur ${DISK}.
+
+Recréez au moins une partition avec cfdisk, puis relancez l'installateur."
+
+    PART_ITEMS=()
+    for p in "${PARTS[@]}"; do
+        psize="$(lsblk -dno SIZE "${p}" | tr -d '[:space:]')"
+        pfs="$(kuilinga_fstype_of "${p}" <<< "${DISK_DESC}")"
+        PART_ITEMS+=("${p}" "${psize} ${pfs/none/(vide)}")
+    done
+
+    ROOT=$(whiptail --title "Partition Racine" --menu \
+"Partition système (sera FORMATÉE en ext4) :" \
+20 76 8 "${PART_ITEMS[@]}" 3>&1 1>&2 2>&3) || { clear; exit 0; }
+
+    ROOT_FS="$(kuilinga_fstype_of "${ROOT}" <<< "${DISK_DESC}")"
+    if [[ "${ROOT_FS}" != "none" ]]; then
+        confirm_typed "Partition non vide" \
+"La partition ${ROOT} contient un système de fichiers « ${ROOT_FS} ».
+$( [[ "${ROOT_FS,,}" == "ntfs" || "${ROOT_FS,,}" == "bitlocker" ]] && echo "!!! C'EST PROBABLEMENT WINDOWS OU VOS DONNÉES !!!" || true)
+
+Son contenu sera DÉFINITIVEMENT EFFACÉ." "EFFACER" \
+            || { clear; echo "Installation annulée."; exit 0; }
+    fi
+
+    if [[ "${FIRMWARE}" == "UEFI" ]]; then
+        ESP=$(whiptail --title "Partition EFI (ESP)" --menu \
+"Partition EFI (FAT32). Obligatoire en UEFI.
+Si Windows est installé, choisissez SA partition EFI : elle sera réutilisée." \
+20 76 8 "${PART_ITEMS[@]}" 3>&1 1>&2 2>&3) || ESP=""
+        [[ -n "${ESP}" ]] || die "En UEFI, une partition EFI est obligatoire.
+
+Relancez l'installateur et créez ou réutilisez une ESP."
+        [[ "${ESP}" != "${ROOT}" ]] || die "ESP et racine doivent être deux partitions différentes."
+
+        ESP_FS="$(kuilinga_fstype_of "${ESP}" <<< "${DISK_DESC}")"
+        if [[ "${ESP_FS,,}" == "vfat" ]]; then
+            inspect_esp "${ESP}"
+            if whiptail --title "Partition EFI existante" --yesno \
+"${ESP} est déjà une partition FAT$( [[ "${WIN_BOOT}" == "true" ]] && echo " et contient le démarrage de WINDOWS" || true).
+
+Oui (recommandé) : la RÉUTILISER sans la formater
+                   (Windows et les autres systèmes restent démarrables).
+Non             : la FORMATER (efface tous les chargeurs de démarrage)." 16 76; then
+                FORMAT_ESP=false
+            else
+                confirm_typed "Formater l'ESP" \
+"Formater ${ESP} supprimera tous les chargeurs de démarrage qu'elle contient$( [[ "${WIN_BOOT}" == "true" ]] && echo ", Y COMPRIS WINDOWS" || true)." "EFFACER" \
+                    || { clear; echo "Installation annulée."; exit 0; }
+                FORMAT_ESP=true
+            fi
+        elif [[ "${ESP_FS}" != "none" ]]; then
+            confirm_typed "ESP non FAT" \
+"${ESP} contient « ${ESP_FS} », pas FAT32. Elle sera formatée et son contenu perdu." "EFFACER" \
+                || { clear; echo "Installation annulée."; exit 0; }
+            FORMAT_ESP=true
+        else
+            FORMAT_ESP=true
+        fi
+        if [[ "${FORMAT_ESP}" == "false" ]]; then
+            (( ESP_FREE_MIB >= 16 )) || die "La partition EFI ${ESP} est presque pleine (${ESP_FREE_MIB} MiB libres)."
+        fi
+    fi
+
+    SWAP=$(whiptail --title "Partition Swap (optionnel)" --menu \
+"Partition Swap (optionnel) :" \
+20 76 8 "Aucun" "Pas de swap" "${PART_ITEMS[@]}" 3>&1 1>&2 2>&3) || SWAP=""
+    if [[ "${SWAP}" == "Aucun" || "${SWAP}" == "${ROOT}" || "${SWAP}" == "${ESP:-}" ]]; then
+        SWAP=""
+    fi
+    if [[ -n "${SWAP}" ]]; then
+        SWAP_FS="$(kuilinga_fstype_of "${SWAP}" <<< "${DISK_DESC}")"
+        if [[ "${SWAP_FS}" != "none" && "${SWAP_FS}" != "swap" ]]; then
+            confirm_typed "Partition swap non vide" \
+"${SWAP} contient « ${SWAP_FS} ». Elle sera effacée pour devenir le swap." "EFFACER" \
+                || { clear; echo "Installation annulée."; exit 0; }
+        fi
+    fi
+    ROOT_PHYS="${ROOT}"
+    DISK_WRITTEN=true   # cfdisk a pu écrire
+    ;;
+*)
+    die "Mode inconnu : ${INSTALL_MODE}"
+    ;;
+esac
+
+# ── 2. Paramètres système (guidé) ────────────────────────────────────────────
+while :; do
+    HOSTNAME=$(whiptail --title "Nom de la machine" --inputbox "Nom d'hôte (lettres, chiffres, tirets) :" 10 60 "${DEF_HOSTNAME}" 3>&1 1>&2 2>&3) || exit 0
+    HOSTNAME="${HOSTNAME:-$DEF_HOSTNAME}"
+    if kuilinga_valid_hostname "${HOSTNAME}"; then
+        break
+    fi
+    whiptail --title "Erreur" --msgbox "Nom d'hôte invalide : ${HOSTNAME}" 10 60
+done
+
+while :; do
+    TIMEZONE=$(whiptail --title "Fuseau horaire" --inputbox "Fuseau (ex: Africa/Ouagadougou, Africa/Abidjan, Europe/Paris) :" 10 74 "${DEF_TZ}" 3>&1 1>&2 2>&3) || exit 0
+    TIMEZONE="${TIMEZONE:-$DEF_TZ}"
+    if kuilinga_valid_timezone "${TIMEZONE}" && [[ -e "/usr/share/zoneinfo/${TIMEZONE}" ]]; then
+        break
+    fi
+    whiptail --title "Erreur" --msgbox "Fuseau horaire inconnu : ${TIMEZONE}" 10 60
+done
+
+while :; do
+    USERNAME=$(whiptail --title "Utilisateur" --inputbox "Nom du compte (minuscules, sans espace) :" 10 60 "${DEF_USER}" 3>&1 1>&2 2>&3) || exit 0
+    USERNAME="${USERNAME:-$DEF_USER}"
+    if kuilinga_valid_username "${USERNAME}"; then
+        break
+    fi
+    whiptail --title "Erreur" --msgbox "Nom d'utilisateur invalide (a-z, 0-9, _- ; pas root)." 10 60
+done
+
+while :; do
+    USERPASS=$(whiptail --title "Mot de passe utilisateur" --passwordbox "Mot de passe pour « ${USERNAME} » (min. 8 caractères) :" 10 60 3>&1 1>&2 2>&3) || exit 0
+    USERPASS2=$(whiptail --title "Mot de passe utilisateur" --passwordbox "Confirmez le mot de passe :" 10 60 3>&1 1>&2 2>&3) || exit 0
+    if [[ "${USERPASS}" == "${USERPASS2}" ]] && kuilinga_valid_password "${USERPASS}" 8; then
+        break
+    fi
+    whiptail --title "Erreur" --msgbox "Mots de passe vides, différents, ou trop courts (< 8)." 10 60
+done
+
+while :; do
+    ROOTPASS=$(whiptail --title "Mot de passe root" --passwordbox "Mot de passe administrateur root (min. 8) :" 10 60 3>&1 1>&2 2>&3) || exit 0
+    ROOTPASS2=$(whiptail --title "Mot de passe root" --passwordbox "Confirmez le mot de passe root :" 10 60 3>&1 1>&2 2>&3) || exit 0
+    if [[ "${ROOTPASS}" == "${ROOTPASS2}" ]] && kuilinga_valid_password "${ROOTPASS}" 8; then
+        break
+    fi
+    whiptail --title "Erreur" --msgbox "Mots de passe vides, différents, ou trop courts (< 8)." 10 60
+done
+
+if [[ "${INSTALL_MODE}" == "manuel" ]]; then
+    # Le chiffrement exige une partition /boot séparée, que le mode manuel ne
+    # crée pas : on ne le propose pas plutôt que d'installer un système qui ne
+    # démarrerait pas.
+    log "LUKS non proposé en mode manuel"
+elif [[ "${INSTALL_MODE}" == "dualboot" ]] && (( FREE_MIB < MIN_PART_MIB + BOOT_MIB )); then
+    log "LUKS non proposé : ${FREE_MIB} MiB libres < ${MIN_PART_MIB} + ${BOOT_MIB} MiB"
+    whiptail --title "Chiffrement disque (LUKS)" --msgbox \
+"Chiffrement non disponible : il faut ${BOOT_MIB} MiB de plus dans l'espace libre
+pour la partition /boot non chiffrée.
+
+L'installation continue SANS chiffrement." 12 74
+elif whiptail --title "Chiffrement disque (LUKS)" --yesno --defaultno \
+"Chiffrer la partition KuilingaOS avec LUKS ?
+
+Vous devrez saisir la phrase secrète à chaque démarrage
+(clavier ${DEF_KEYMAP}). Une petite partition /boot de ${BOOT_MIB} MiB reste
+non chiffrée (noyau uniquement). Le swap éventuel est chiffré avec une
+clé aléatoire à chaque démarrage (pas d'hibernation).
+(Windows n'est pas concerné.)
+
+Oui = LUKS + ext4
+Non = ext4 non chiffré" 19 74; then
+    ask_luks_passphrase
+fi
+
+# ── Taille de la racine : vérifiée AVANT toute écriture ──────────────────────
+# (avant, le mode auto effaçait le disque puis découvrait qu'il était trop petit)
+PLAN_BOOT_MIB=0; [[ "${USE_LUKS}" == "true" ]] && PLAN_BOOT_MIB="${BOOT_MIB}"
+PLAN_SWAP_MIB=0; [[ "${CREATE_SWAP}" == "true" ]] && PLAN_SWAP_MIB="${SWAP_MIB}"
+case "${INSTALL_MODE}" in
+    auto)
+        DISK_MIB=$(( $(blockdev --getsize64 "${DISK}") / 1024 / 1024 ))
+        ROOT_PLAN_MIB="$(kuilinga_auto_root_mib "${DISK_MIB}" "${FIRMWARE}" "${PLAN_SWAP_MIB}" "${PLAN_BOOT_MIB}")" ;;
+    dualboot)
+        ROOT_PLAN_MIB=$(( FREE_MIB - PLAN_BOOT_MIB )) ;;
+    manuel)
+        ROOT_PLAN_MIB=$(( $(blockdev --getsize64 "${ROOT}") / 1024 / 1024 )) ;;
+esac
+log "Racine prévue : ${ROOT_PLAN_MIB} MiB (minimum ${MIN_PART_MIB}, conseillé ${REC_ROOT_MIB})"
+if (( ROOT_PLAN_MIB < MIN_PART_MIB )); then
+    die "Espace insuffisant pour KuilingaOS : la partition système ferait
+${ROOT_PLAN_MIB} MiB, il en faut au moins ${MIN_PART_MIB} MiB (~$(( MIN_PART_MIB / 1024 + 1 )) Go).
+$( [[ "${INSTALL_MODE}" == "auto" && "${CREATE_SWAP}" == "true" ]] && echo "Essayez sans swap, ou un disque plus grand." || true)
+Aucune partition n'a été formatée."
+fi
+if (( ROOT_PLAN_MIB < REC_ROOT_MIB )); then
+    whiptail --title "Espace limité" --yesno --defaultno \
+"La partition système ferait ~$(( ROOT_PLAN_MIB / 1024 )) Go : assez pour installer,
+mais il restera peu de place pour vos documents et les mises à jour
+(conseillé : $(( REC_ROOT_MIB / 1024 + 1 )) Go ou plus).
+
+Continuer quand même ?" 13 74 || { clear; echo "Installation annulée."; exit 0; }
+fi
+
+# ── 3. Récapitulatif final (dernière porte avant écriture) ───────────────────
+case "${INSTALL_MODE}" in
+    dualboot)
+        PLAN="Mode : À CÔTÉ DE WINDOWS (dual boot)
+  • Nouvelle partition KuilingaOS : ${FREE_MIB} MiB dans l'espace non alloué$( [[ "${USE_LUKS}" == "true" ]] && echo " (dont /boot ${BOOT_MIB} MiB)" || true)
+  • Partition EFI ${ESP} : RÉUTILISÉE, non formatée
+  • Aucune partition existante n'est modifiée ni effacée
+  • Menu GRUB : KuilingaOS + Windows$( [[ "${WIN_BOOT}" != "true" ]] && echo " (Windows non trouvé dans l'ESP)" || true)" ;;
+    auto)
+        PLAN="Mode : EFFACEMENT TOTAL de ${DISK}
+  • EFI $( [[ "${FIRMWARE}" == "UEFI" ]] && echo "512M" || echo "— (BIOS boot 1M)") + $( [[ "${CREATE_SWAP}" == "true" ]] && echo "swap ${SWAP_MIB}M + " || true)$( [[ "${USE_LUKS}" == "true" ]] && echo "/boot ${BOOT_MIB}M + " || true)racine" ;;
+    manuel)
+        ESP_ACTION=""
+        if [[ -n "${ESP}" ]]; then
+            if [[ "${FORMAT_ESP}" == "true" ]]; then ESP_ACTION="FORMATÉE"; else ESP_ACTION="réutilisée, non formatée"; fi
+        fi
+        PLAN="Mode : MANUEL sur ${DISK}
+  • Racine ${ROOT} : FORMATÉE
+  • EFI : ${ESP:-(aucune, BIOS)} ${ESP_ACTION}
+  • Swap : ${SWAP:-aucun}" ;;
+esac
+
+whiptail --title "Récapitulatif — dernière étape avant écriture" --yesno --defaultno \
+"${PLAN}
+
+Machine : ${HOSTNAME}   Utilisateur : ${USERNAME}
+Fuseau : ${TIMEZONE}   Chiffrement : $( [[ "${USE_LUKS}" == "true" ]] && echo "LUKS" || echo "non")
+Démarrage : ${FIRMWARE}
+
+Lancer l'installation maintenant ?" 22 78 || { clear; echo "Installation annulée. Aucune modification."; exit 0; }
+
+# ── 4. Partitionnement ───────────────────────────────────────────────────────
+clear
+if [[ -f /usr/share/kuilinga-install/banner.txt ]]; then
+    cat /usr/share/kuilinga-install/banner.txt
+fi
+log "Firmware=${FIRMWARE} DISK=${DISK} LUKS=${USE_LUKS} MODE=${INSTALL_MODE}"
+umount -R "${TARGET}" 2>/dev/null || true
+
+case "${INSTALL_MODE}" in
+auto)
+    log ">>> Préparation automatique du disque ${DISK} (${FIRMWARE}) swap=${CREATE_SWAP}..."
+    release_disk "${DISK}"
+    DISK_WRITTEN=true
+    wipefs -af "${DISK}" >/dev/null 2>&1 || true
+
+    AUTO_SWAP_MIB=0; AUTO_BOOT_MIB=0
+    [[ "${CREATE_SWAP}" == "true" ]] && AUTO_SWAP_MIB="${SWAP_MIB}"
+    [[ "${USE_LUKS}" == "true" ]] && AUTO_BOOT_MIB="${BOOT_MIB}"
+    kuilinga_auto_sfdisk_script "${FIRMWARE}" "${AUTO_SWAP_MIB}" "${AUTO_BOOT_MIB}" | sfdisk "${DISK}"
+    read -r N_ESP N_SWAP N_BOOT N_ROOT < <(kuilinga_auto_part_numbers "${FIRMWARE}" "${AUTO_SWAP_MIB}" "${AUTO_BOOT_MIB}")
+    ESP="";       (( N_ESP  > 0 )) && ESP="${PART}${N_ESP}"
+    SWAP="";      (( N_SWAP > 0 )) && SWAP="${PART}${N_SWAP}"
+    BOOT_PART=""; (( N_BOOT > 0 )) && BOOT_PART="${PART}${N_BOOT}"
+    ROOT_PHYS="${PART}${N_ROOT}"
+    FORMAT_ESP=true
+    settle_disk "${DISK}"
+    ;;
+dualboot)
+    log ">>> Dual boot : création de la partition dans l'espace libre (${DB_START}-${DB_END})..."
+    GPT_BACKUP="/var/log/kuilinga-gpt-backup-$(basename "${DISK}")-$(date +%Y%m%d-%H%M%S).sfdisk"
+    sfdisk -d "${DISK}" > "${GPT_BACKUP}"
+    log "Table GPT sauvegardée : ${GPT_BACKUP} (restauration : sfdisk ${DISK} < <fichier>)"
+    # Partitions montées automatiquement (ex. Windows ouvert dans Dolphin) : le
+    # noyau refuserait de relire la table. On démonte seulement, sans rien modifier.
+    for p in $(list_parts "${DISK}"); do
+        swapoff "${p}" 2>/dev/null || true
+        umount -R "${p}" 2>/dev/null || true
+    done
+    mapfile -t PARTS_BEFORE < <(list_parts "${DISK}")
+    DISK_WRITTEN=true
+    # --append : ajoute nos partitions sans toucher aux autres (table conservée).
+    # Avec LUKS : /boot (non chiffré) puis racine, reconnues par leur nom GPT.
+    DB_BOOT_MIB=0
+    [[ "${USE_LUKS}" == "true" ]] && DB_BOOT_MIB="${BOOT_MIB}"
+    kuilinga_dualboot_sfdisk_script "${DB_START}" "${DB_END}" "${SS}" "${DB_BOOT_MIB}" \
+        | sfdisk --append --no-reread "${DISK}"
+    settle_disk "${DISK}"
+    ROOT_PHYS=""; BOOT_PART=""
+    for p in $(list_parts "${DISK}"); do
+        grep -qx "${p}" < <(printf '%s\n' "${PARTS_BEFORE[@]}") && continue
+        if [[ "$(lsblk -dno PARTLABEL "${p}" 2>/dev/null)" == "KuilingaOS-boot" ]]; then
+            BOOT_PART="${p}"
+        else
+            ROOT_PHYS="${p}"
+        fi
+    done
+    [[ -n "${ROOT_PHYS}" ]] || die "Impossible d'identifier la nouvelle partition KuilingaOS.
+Table d'origine sauvegardée : ${GPT_BACKUP}"
+    [[ "${USE_LUKS}" != "true" || -n "${BOOT_PART}" ]] || die "Impossible d'identifier la partition /boot KuilingaOS.
+Table d'origine sauvegardée : ${GPT_BACKUP}"
+    log "Nouvelle(s) partition(s) : racine ${ROOT_PHYS}${BOOT_PART:+, /boot ${BOOT_PART}}"
+    ;;
+esac
+
+ROOT="${ROOT_PHYS}"
+wait_part "${ROOT_PHYS}"
+[[ -n "${ESP}" ]] && wait_part "${ESP}"
+[[ -n "${SWAP}" ]] && wait_part "${SWAP}"
+[[ -n "${BOOT_PART}" ]] && wait_part "${BOOT_PART}"
+
+# ── Formatage ────────────────────────────────────────────────────────────────
+log ">>> Formatage des partitions..."
+for p in "${ROOT_PHYS}" ${SWAP:+"${SWAP}"} ${BOOT_PART:+"${BOOT_PART}"}; do
+    swapoff "${p}" 2>/dev/null || true
+    umount -R "${p}" 2>/dev/null || true
+done
+
+if [[ -n "${ESP}" && "${FORMAT_ESP}" == "true" ]]; then
+    mkfs.fat -F32 -n EFI "${ESP}"
+fi
+
+if [[ "${USE_LUKS}" == "true" ]]; then
+    command -v cryptsetup >/dev/null 2>&1 || die "cryptsetup introuvable (requis pour LUKS)."
+    log ">>> Création conteneur LUKS sur ${ROOT_PHYS}..."
+    [[ -n "${BOOT_PART}" ]] || die "LUKS sans partition /boot séparée : installation non démarrable, abandon."
+    printf '%s' "${LUKS_PASS}" | cryptsetup luksFormat --type luks2 --batch-mode "${ROOT_PHYS}" -
+    printf '%s' "${LUKS_PASS}" | cryptsetup open "${ROOT_PHYS}" "${LUKS_NAME}" -
+    # Effacer la phrase secrète de l'environnement shell dès que possible
+    LUKS_PASS=""
+    unset LUKS_PASS
+    ROOT="/dev/mapper/${LUKS_NAME}"
+fi
+wipefs -af "${ROOT}" >/dev/null 2>&1 || true
+# -m 1 : 1 % réservé à root au lieu de 5 % (inutile sur un poste de travail ; sur
+# 20 Go cela rend ~800 Mo à l'utilisateur et colle au calcul de MIN_PART_MIB).
+mkfs.ext4 -F -m 1 -L KuilingaOS "${ROOT}"
+if [[ -n "${BOOT_PART}" ]]; then
+    wipefs -af "${BOOT_PART}" >/dev/null 2>&1 || true
+    mkfs.ext4 -F -L KUILINGA_BOOT "${BOOT_PART}"
+fi
+
+# Swap en clair seulement sans LUKS ; avec LUKS il est chiffré au démarrage
+# (clé aléatoire, crypttab) et ne doit pas apparaître en clair dans fstab.
+if [[ -n "${SWAP}" && "${USE_LUKS}" != "true" ]]; then
+    mkswap "${SWAP}"
+    swapon "${SWAP}"
+fi
+
+# ── Montage racine SEULE (ESP après unsquashfs) ──────────────────────────────
+log ">>> Montage de la partition racine (${ROOT})..."
+mkdir -p "${TARGET}"
+mount "${ROOT}" "${TARGET}"
+
+# Vérification d'espace (KiB disponibles sur la partition root montée)
+AVAIL_MIB=$(( $(df -Pk "${TARGET}" | awk 'NR==2 {print $4}') / 1024 ))
+log ">>> Espace disponible sur ${ROOT} : ${AVAIL_MIB} MiB (minimum ${MIN_ROOT_MIB} MiB)"
+if (( AVAIL_MIB < MIN_ROOT_MIB )); then
+    die "Espace insuffisant sur la partition racine.
+
+Disponible : ${AVAIL_MIB} MiB
+Minimum : ${MIN_ROOT_MIB} MiB (système ~${SYS_MIB} MiB + marge)
+
+Choisissez une partition plus grande."
+fi
+
+# ── 5. Clone du système live (hors-ligne) ────────────────────────────────────
+log ">>> Copie du système KuilingaOS (unsquashfs)... (plusieurs minutes)"
+unsquashfs -f -d "${TARGET}" "${SFS}"
+
+# /boot séparé (LUKS) : on y recopie ce que l'image a mis dans /boot, puis on le
+# monte à sa place — AVANT l'ESP, qui se monte dans /boot/efi.
+if [[ -n "${BOOT_PART}" ]]; then
+    BOOT_TMP="$(mktemp -d)"
+    mount "${BOOT_PART}" "${BOOT_TMP}"
+    cp -a "${TARGET}/boot/." "${BOOT_TMP}/"
+    umount "${BOOT_TMP}"
+    rmdir "${BOOT_TMP}"
+    find "${TARGET}/boot" -mindepth 1 -delete
+    mount "${BOOT_PART}" "${TARGET}/boot"
+fi
+
+# Monter l'ESP après extraction pour ne pas polluer le clone
+if [[ -n "${ESP}" ]]; then
+    echo ">>> Montage de la partition EFI..."
+    mkdir -p "${TARGET}/boot/efi"
+    mount "${ESP}" "${TARGET}/boot/efi"
+fi
+
+# ── 6. fstab ─────────────────────────────────────────────────────────────────
+echo ">>> Génération de /etc/fstab..."
+# Réécriture propre (pas d'append sur un éventuel fstab de l'image)
+: > "${TARGET}/etc/fstab"
+genfstab -U "${TARGET}" >> "${TARGET}/etc/fstab"
+if [[ -n "${SWAP}" && "${USE_LUKS}" == "true" ]]; then
+    # PARTUUID (stable, propre à cette partition) : la partition est reformatée en
+    # swap à CHAQUE démarrage, elle ne doit jamais désigner autre chose.
+    SWAP_PARTUUID="$(blkid -s PARTUUID -o value "${SWAP}")"
+    [[ -n "${SWAP_PARTUUID}" ]] || die "PARTUUID du swap introuvable (${SWAP})."
+    echo "cryptswap PARTUUID=${SWAP_PARTUUID} /dev/urandom swap,cipher=aes-xts-plain64,size=512" \
+        >> "${TARGET}/etc/crypttab"
+    echo "/dev/mapper/cryptswap none swap defaults 0 0" >> "${TARGET}/etc/fstab"
+fi
+
+# ── 7. Configuration en chroot ───────────────────────────────────────────────
+echo ">>> Configuration du système..."
+
+ln -sf "/usr/share/zoneinfo/${TIMEZONE}" "${TARGET}/etc/localtime"
+echo "${HOSTNAME}" > "${TARGET}/etc/hostname"
+printf 'KEYMAP=%s\nFONT=lat9w-16\n' "${DEF_KEYMAP}" > "${TARGET}/etc/vconsole.conf"
+echo "LANG=${DEF_LOCALE}"   > "${TARGET}/etc/locale.conf"
+grep -q "^${DEF_LOCALE}" "${TARGET}/etc/locale.gen" 2>/dev/null || \
+    echo "${DEF_LOCALE} UTF-8" >> "${TARGET}/etc/locale.gen"
+
+cat > "${TARGET}/etc/hosts" <<EOF
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   ${HOSTNAME}.localdomain ${HOSTNAME}
+EOF
+
+# Dual boot : Windows garde l'horloge matérielle en heure LOCALE. On aligne Linux
+# dessus pour éviter un décalage d'heure à chaque changement de système.
+if [[ "${INSTALL_MODE}" == "dualboot" || "${HAS_WIN}" == "true" ]]; then
+    printf '0.0 0 0.0\n0\nLOCAL\n' > "${TARGET}/etc/adjtime"
+    RTC_LOCAL=true
+else
+    RTC_LOCAL=false
+fi
+
+# Ne pas exporter USERPASS/ROOTPASS dans l'environnement du chroot (/proc/*/environ) :
+# les mots de passe sont transmis uniquement via stdin à chpasswd.
+export USERNAME RTC_LOCAL
+arch-chroot "${TARGET}" /bin/bash -e <<'CHROOT'
+if [[ "${RTC_LOCAL}" != "true" ]]; then
+    hwclock --systohc 2>/dev/null || true
+fi
+locale-gen
+
+# Refuser tout compte système existant (UID < 1000) hors kuilinga
+if id "${USERNAME}" >/dev/null 2>&1; then
+    existing_uid="$(id -u "${USERNAME}")"
+    if [[ "${USERNAME}" != "kuilinga" && "${existing_uid}" -lt 1000 ]]; then
+        echo "Erreur : '${USERNAME}' est un compte système réservé (UID ${existing_uid})." >&2
+        exit 1
+    fi
+    # Retirer le nom live « Kuilinga Live User » hérité de sysusers.d
+    usermod -c "${USERNAME}" "${USERNAME}"
+    # Le compte kuilinga existe déjà via sysusers.d mais /home/kuilinga est absent du squashfs
+    if [[ ! -d "/home/${USERNAME}" || ! -f "/home/${USERNAME}/.config/kxkbrc" ]]; then
+        mkdir -p "/home/${USERNAME}"
+        cp -a /etc/skel/. "/home/${USERNAME}/"
+        chown -R "${USERNAME}:${USERNAME}" "/home/${USERNAME}"
+    fi
+else
+    useradd -m -G wheel -s /usr/bin/zsh -c "${USERNAME}" "${USERNAME}"
+fi
+
+# Supprime l'utilisateur live par défaut si un autre nom a été choisi
+if [[ "${USERNAME}" != "kuilinga" ]]; then
+    if id "kuilinga" >/dev/null 2>&1; then
+        userdel -r kuilinga 2>/dev/null || true
+    fi
+fi
+CHROOT
+printf '%s:%s\n' "${USERNAME}" "${USERPASS}" | arch-chroot "${TARGET}" chpasswd
+printf 'root:%s\n' "${ROOTPASS}" | arch-chroot "${TARGET}" chpasswd
+USERPASS="" ROOTPASS="" USERPASS2="" ROOTPASS2=""
+unset USERPASS ROOTPASS USERPASS2 ROOTPASS2
+
+# ── 8. Dé-livification (retirer ce qui est propre au live) ────────────────────
+echo ">>> Nettoyage des réglages spécifiques au live..."
+# En v2, tous les fichiers live appartiennent au paquet kuilinga-live :
+if arch-chroot "${TARGET}" pacman -Q kuilinga-live >/dev/null 2>&1; then
+    arch-chroot "${TARGET}" pacman -Rdd --noconfirm kuilinga-live >/dev/null 2>&1 \
+        && log "Paquet kuilinga-live retiré proprement" \
+        || log "ATTENTION : échec du retrait de kuilinga-live"
+fi
+# Plus d'autologin : écran de connexion SDDM normal
+rm -f "${TARGET}/etc/sddm.conf.d/autologin.conf"
+# getty autologin live
+rm -rf "${TARGET}/etc/systemd/system/getty@tty1.service.d"
+# sudo demande le mot de passe (au lieu du NOPASSWD live), en préservant env_reset/secure_path
+if [[ -f "${TARGET}/etc/sudoers.d/10-kuilinga-live" ]]; then
+    cat > "${TARGET}/etc/sudoers.d/10-kuilinga-live" << 'EOF'
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+%wheel ALL=(ALL:ALL) ALL
+EOF
+    chmod 440 "${TARGET}/etc/sudoers.d/10-kuilinga-live"
+fi
+# Polkit live limité → retiré
+rm -f "${TARGET}/usr/share/polkit-1/rules.d/49-nopasswd_global.rules" \
+      "${TARGET}/usr/share/polkit-1/rules.d/49-kuilinga-live.rules"
+# Le service d'init live n'a plus lieu d'être sur un système installé
+rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/kuilinga-init.service"
+rm -f "${TARGET}/etc/systemd/system/sysinit.target.wants/kuilinga-init.service"
+rm -f "${TARGET}/etc/systemd/system/kuilinga-init.service"
+rm -f "${TARGET}/usr/local/bin/kuilinga-init.sh"
+rm -f "${TARGET}/etc/issue.d/kuilinga-live.issue"
+rm -f "${TARGET}/run/kuilinga-live-password"
+# Retirer choose-mirror (live uniquement) et le déclencheur .zprofile live
+rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/choose-mirror.service" \
+      "${TARGET}/etc/systemd/system/choose-mirror.service" \
+      "${TARGET}/usr/local/bin/choose-mirror" \
+      "${TARGET}/etc/skel/.zprofile" \
+      "${TARGET}/home/${USERNAME}/.zprofile"
+# DNS géré par NetworkManager (systemd-resolved est masqué dans le profil)
+rm -f "${TARGET}/etc/resolv.conf"
+ln -sf /run/NetworkManager/resolv.conf "${TARGET}/etc/resolv.conf"
+# L'utilisateur live (sysusers) est désormais un vrai compte créé ci-dessus
+rm -f "${TARGET}/etc/sysusers.d/kuilinga.conf"
+# … et ses dossiers créés à chaque boot : avec un autre nom d'utilisateur, ce
+# fichier référencerait un compte supprimé (échec de systemd-tmpfiles-setup).
+rm -f "${TARGET}/etc/tmpfiles.d/kuilinga.conf"
+# Bluetooth : masqué en live (démarrage plus rapide), utile sur un PC installé
+if [[ -L "${TARGET}/etc/systemd/system/bluetooth.service" ]]; then
+    rm -f "${TARGET}/etc/systemd/system/bluetooth.service"
+    if [[ -f "${TARGET}/usr/lib/systemd/system/bluetooth.service" ]]; then
+        systemctl --root="${TARGET}" enable bluetooth.service >/dev/null 2>&1 \
+            || log "ATTENTION : bluetooth.service non activé"
+    fi
+fi
+# Réactiver la veille, la fermeture du capot, les logs persistants et les services matériels sur le PC installé
+rm -f "${TARGET}/etc/systemd/system/suspend.target" \
+      "${TARGET}/etc/systemd/system/sleep.target" \
+      "${TARGET}/etc/systemd/system/hibernate.target" \
+      "${TARGET}/etc/systemd/system/hybrid-sleep.target" \
+      "${TARGET}/etc/systemd/logind.conf.d/do-not-suspend.conf" \
+      "${TARGET}/etc/systemd/journald.conf.d/volatile-storage.conf" \
+      "${TARGET}/etc/systemd/system/cups.service" \
+      "${TARGET}/etc/systemd/system/avahi-daemon.service" \
+      "${TARGET}/etc/systemd/system/avahi-daemon.socket" \
+      "${TARGET}/etc/systemd/system/ModemManager.service" \
+      "${TARGET}/etc/systemd/system/dbus-org.freedesktop.ModemManager1.service" \
+      "${TARGET}/etc/systemd/system/geoclue.service" \
+      "${TARGET}/etc/systemd/system/systemd-udev-settle.service" \
+      "${TARGET}/etc/systemd/system-generators/systemd-gpt-auto-generator"
+# machine-id propre à CETTE installation (l'image en porte un commun à toutes les
+# copies, ou « uninitialized ») : régénéré maintenant, pas de « premier boot ».
+rm -f "${TARGET}/etc/machine-id"
+systemd-machine-id-setup --root="${TARGET}" >/dev/null 2>&1 \
+    || log "ATTENTION : machine-id non généré (il le sera au premier démarrage)"
+# Trousseau pacman : en live, pacman-init le recrée dans un tmpfs à chaque démarrage.
+# Le système installé a besoin d'un trousseau PERSISTANT, sinon pacman -Syu refuse
+# toutes les signatures. gpg-agent est arrêté pour ne pas bloquer le démontage.
+rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/pacman-init.service" \
+      "${TARGET}/etc/systemd/system/pacman-init.service" \
+      "${TARGET}/etc/systemd/system/etc-pacman.d-gnupg.mount"
+rm -rf "${TARGET}/etc/pacman.d/gnupg"
+if arch-chroot "${TARGET}" pacman-key --init >/dev/null 2>&1 \
+   && arch-chroot "${TARGET}" pacman-key --populate >/dev/null 2>&1; then
+    log "Trousseau pacman initialisé"
+else
+    log "ATTENTION : trousseau pacman non initialisé — après redémarrage : sudo pacman-key --init && sudo pacman-key --populate"
+fi
+arch-chroot "${TARGET}" gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true
+# SSH : désactivé par défaut sur l'installé (activer manuellement si besoin)
+rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/sshd.service"
+# Pare-feu : s'assurer que firewalld est activé
+ln -sfn /usr/lib/systemd/system/firewalld.service \
+    "${TARGET}/etc/systemd/system/multi-user.target.wants/firewalld.service"
+# motd installé neutre
+cat > "${TARGET}/etc/motd" << 'EOF'
+
+  KuilingaOS — système installé
+  Connectez-vous avec le compte créé à l'installation.
+  Pare-feu firewalld actif. SSH désactivé par défaut.
+
+EOF
+
+# Rétablir la configuration PAM standard pour l'écran de verrouillage
+# (sans le bypass live pam_succeed_if user=kuilinga)
+cat > "${TARGET}/etc/pam.d/kde" << 'EOF'
+#%PAM-1.0
+auth      required    pam_nologin.so
+auth      include     system-login
+account   include     system-login
+password  include     system-login
+session   include     system-login
+EOF
+
+# Retirer les politiques « live sans lock » (XDG + skel + homes)
+rm -f "${TARGET}/etc/xdg/kscreenlockerrc" \
+      "${TARGET}/etc/xdg/powermanagementprofilesrc" \
+      "${TARGET}/etc/xdg/powerdevilrc"
+rm -f "${TARGET}/etc/skel/.config/autostart/kuilinga-live-no-lock.desktop" \
+      "${TARGET}/etc/skel/.config/autostart/kuilinga-install.desktop"
+# Configs lock/power/raccourcis live + raccourcis « Installer » dans skel et homes
+for home_base in "${TARGET}/etc/skel" "${TARGET}/home/"* ; do
+    [[ -d "${home_base}" ]] || continue
+    rm -f "${home_base}/.config/kscreenlockerrc" \
+          "${home_base}/.config/powermanagementprofilesrc" \
+          "${home_base}/.config/powerdevilrc" \
+          "${home_base}/.config/autostart/kuilinga-live-no-lock.desktop" \
+          "${home_base}/.config/autostart/kuilinga-install.desktop" \
+          "${home_base}/Desktop/kuilinga-install.desktop" \
+          "${home_base}/Bureau/kuilinga-install.desktop" \
+          "${home_base}/Desktop/MOT-DE-PASSE-LIVE.txt" \
+          "${home_base}/Bureau/MOT-DE-PASSE-LIVE.txt"
+    # Raccourcis : retirer le forçage Lock Session=none si présent
+    if [[ -f "${home_base}/.config/kglobalshortcutsrc" ]]; then
+        sed -i '/^\[ksmserver\]/,/^\[/{/Lock Session=none/d}' "${home_base}/.config/kglobalshortcutsrc" 2>/dev/null || true
+        sed -i '/^\[org.kde.ksmserver\]/,/^\[/{/Lock Session=none/d}' "${home_base}/.config/kglobalshortcutsrc" 2>/dev/null || true
+    fi
+done
+# L'installateur et le script de provisioning live n'ont pas de sens sur le système installé
+rm -f "${TARGET}/usr/share/applications/kuilinga-install.desktop" \
+      "${TARGET}/root/.automated_script.sh" \
+      "${TARGET}/root/.zlogin"
+
+# SSH : config installée conservative ; service non activé
+if [[ -f "${TARGET}/etc/ssh/sshd_config.d/10-archiso.conf" ]]; then
+    cat > "${TARGET}/etc/ssh/sshd_config.d/10-archiso.conf" << 'EOF'
+# KuilingaOS installed: SSH off by default; if enabled, no password/root login.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+PermitRootLogin no
+EOF
+fi
+
+# ── 9. Noyau + initramfs du système installé ─────────────────────────────────
+# mkarchiso VIDE /boot avant de créer le squashfs : le clone n'a donc ni noyau ni
+# initramfs, et garde la configuration mkinitcpio du live (hooks archiso).
+# Sans cette étape, GRUB n'a aucune entrée et le PC ne démarre pas.
+log ">>> Installation du noyau et génération de l'initramfs..."
+KVER=""
+for vmlinuz in "${TARGET}"/usr/lib/modules/*/vmlinuz; do
+    [[ -f "${vmlinuz}" ]] || continue
+    # Noyau « linux » (pkgbase) de préférence, sinon le premier trouvé
+    if [[ -z "${KVER}" ]] || grep -qx 'linux' "$(dirname "${vmlinuz}")/pkgbase" 2>/dev/null; then
+        KVER="$(basename "$(dirname "${vmlinuz}")")"
+    fi
+done
+[[ -n "${KVER}" ]] || die "Noyau introuvable dans le système copié (/usr/lib/modules/*/vmlinuz)."
+install -Dm644 "${TARGET}/usr/lib/modules/${KVER}/vmlinuz" "${TARGET}/boot/vmlinuz-linux"
+log "Noyau ${KVER} → /boot/vmlinuz-linux"
+
+# Configuration mkinitcpio standard (plus de hooks archiso)
+rm -f "${TARGET}/etc/mkinitcpio.conf.d/archiso.conf"
+cat > "${TARGET}/etc/mkinitcpio.d/linux.preset" << 'EOF'
+# mkinitcpio preset file for the 'linux' package (KuilingaOS installé)
+ALL_kver='/boot/vmlinuz-linux'
+PRESETS=('default' 'fallback')
+default_image='/boot/initramfs-linux.img'
+fallback_image='/boot/initramfs-linux-fallback.img'
+fallback_options='-S autodetect'
+EOF
+ENCRYPT_HOOK=""
+[[ "${USE_LUKS}" == "true" ]] && ENCRYPT_HOOK=" encrypt"
+MK_HOOKS="HOOKS=(base udev autodetect microcode modconf kms keyboard keymap consolefont plymouth block${ENCRYPT_HOOK} filesystems fsck)"
+if [[ -f "${TARGET}/etc/mkinitcpio.conf" ]] && grep -q '^HOOKS=' "${TARGET}/etc/mkinitcpio.conf"; then
+    sed -i "s/^HOOKS=.*/${MK_HOOKS}/" "${TARGET}/etc/mkinitcpio.conf"
+else
+    echo "${MK_HOOKS}" >> "${TARGET}/etc/mkinitcpio.conf"
+fi
+# Les hooks archiso n'ont rien à faire sur le système installé
+arch-chroot "${TARGET}" pacman -Rdd --noconfirm mkinitcpio-archiso >/dev/null 2>&1 || true
+arch-chroot "${TARGET}" mkinitcpio -P || die "Échec de la génération de l'initramfs (mkinitcpio)."
+
+# ── 10. LUKS : crypttab + ligne de commande noyau ────────────────────────────
+if [[ "${USE_LUKS}" == "true" ]]; then
+    log ">>> Configuration LUKS (ligne de commande noyau)..."
+    LUKS_UUID="$(blkid -s UUID -o value "${ROOT_PHYS}")"
+    [[ -n "${LUKS_UUID}" ]] || die "UUID du conteneur LUKS introuvable (${ROOT_PHYS})."
+    # La racine est ouverte par le hook « encrypt » (cryptdevice=) : elle ne doit
+    # PAS figurer dans /etc/crypttab (seul le swap chiffré y est).
+    set_grub_var GRUB_CMDLINE_LINUX "\"cryptdevice=UUID=${LUKS_UUID}:${LUKS_NAME} root=/dev/mapper/${LUKS_NAME}\""
+fi
+
+# ── 11. Bootloader GRUB ──────────────────────────────────────────────────────
+log ">>> Installation du chargeur de démarrage (GRUB ${FIRMWARE})..."
+set_grub_var GRUB_DISTRIBUTOR '"KuilingaOS"'
+set_grub_var GRUB_TIMEOUT 5
+set_grub_var GRUB_CMDLINE_LINUX_DEFAULT '"loglevel=3 quiet splash"'
+set_grub_var GRUB_GFXMODE '"1280x720,1024x768,auto"'
+set_grub_var GRUB_GFXPAYLOAD_LINUX 'keep'
+set_grub_var GRUB_COLOR_NORMAL '"light-gray/black"'
+set_grub_var GRUB_COLOR_HIGHLIGHT '"black/light-green"'
+set_grub_var GRUB_DISABLE_OS_PROBER false
+
+if [[ "${FIRMWARE}" == "UEFI" ]]; then
+    [[ -n "${ESP}" ]] || die "Partition EFI manquante pour l'installation GRUB UEFI."
+    GRUB_WRITTEN=true
+    if ! arch-chroot "${TARGET}" grub-install --target=x86_64-efi \
+            --efi-directory=/boot/efi --bootloader-id=KuilingaOS --recheck; then
+        # Certains firmwares refusent l'écriture NVRAM : on installe sans, puis
+        # on s'appuie sur le chemin de secours (sauf en dual boot, pour ne pas
+        # toucher au chemin par défaut utilisé par Windows / le constructeur).
+        log "grub-install avec NVRAM a échoué, nouvel essai sans NVRAM..."
+        arch-chroot "${TARGET}" grub-install --target=x86_64-efi \
+            --efi-directory=/boot/efi --bootloader-id=KuilingaOS --no-nvram --recheck \
+            || die "grub-install (UEFI) a échoué."
+        if [[ "${FORMAT_ESP}" != "true" ]]; then
+            info "Le firmware n'a pas accepté l'entrée de démarrage « KuilingaOS ».
+Windows reste intact. Pour démarrer KuilingaOS : menu de démarrage (F12/F9/Échap)
+→ « Boot from file » → EFI/KuilingaOS/grubx64.efi, puis ajoutez l'entrée dans le BIOS."
+        fi
+    fi
+    # Disque entièrement à nous : copie aussi dans le chemin de secours
+    # EFI/BOOT/BOOTX64.EFI (firmwares qui ignorent les entrées NVRAM).
+    if [[ "${FORMAT_ESP}" == "true" ]]; then
+        arch-chroot "${TARGET}" grub-install --target=x86_64-efi \
+            --efi-directory=/boot/efi --removable --recheck || true
+    fi
+else
+    arch-chroot "${TARGET}" grub-install --target=i386-pc --recheck "${DISK}"
+fi
+arch-chroot "${TARGET}" grub-mkconfig -o /boot/grub/grub.cfg
+
+# os-prober peut rater Windows (hibernation, BitLocker) : entrée de secours par
+# chargement en chaîne du Windows Boot Manager de l'ESP.
+if [[ "${FIRMWARE}" == "UEFI" && "${WIN_BOOT}" == "true" ]] \
+        && ! grep -qi 'windows' "${TARGET}/boot/grub/grub.cfg"; then
+    log "os-prober n'a pas trouvé Windows : ajout d'une entrée de secours."
+    ESP_UUID="$(blkid -s UUID -o value "${ESP}")"
+    cat >> "${TARGET}/etc/grub.d/40_custom" << EOF
+
+menuentry "Windows" --class windows --class os {
+    insmod part_gpt
+    insmod fat
+    insmod chain
+    search --no-floppy --fs-uuid --set=root ${ESP_UUID}
+    chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+EOF
+    arch-chroot "${TARGET}" grub-mkconfig -o /boot/grub/grub.cfg
+fi
+
+# ── 12. Vérification finale (ne jamais annoncer un succès non démarrable) ────
+log ">>> Vérification de l'installation..."
+CHECK_ERR=""
+[[ -s "${TARGET}/boot/vmlinuz-linux" ]]        || CHECK_ERR+="
+ - noyau /boot/vmlinuz-linux absent"
+[[ -s "${TARGET}/boot/initramfs-linux.img" ]]  || CHECK_ERR+="
+ - initramfs /boot/initramfs-linux.img absent"
+grep -q 'vmlinuz-linux' "${TARGET}/boot/grub/grub.cfg" 2>/dev/null || CHECK_ERR+="
+ - aucune entrée KuilingaOS dans grub.cfg"
+if [[ "${USE_LUKS}" == "true" ]]; then
+    grep -q "cryptdevice=UUID=${LUKS_UUID}" "${TARGET}/boot/grub/grub.cfg" 2>/dev/null || CHECK_ERR+="
+ - grub.cfg ne passe pas cryptdevice= au noyau"
+    mountpoint -q "${TARGET}/boot" || CHECK_ERR+="
+ - /boot n'est pas sur une partition séparée non chiffrée"
+    grep -q 'hooks/encrypt' < <(arch-chroot "${TARGET}" lsinitcpio /boot/initramfs-linux.img 2>/dev/null) || CHECK_ERR+="
+ - le hook encrypt manque dans l'initramfs"
+fi
+if [[ "${FIRMWARE}" == "UEFI" ]]; then
+    [[ -s "${TARGET}/boot/efi/EFI/KuilingaOS/grubx64.efi" ]] || CHECK_ERR+="
+ - EFI/KuilingaOS/grubx64.efi absent de l'ESP"
+    if [[ "${WIN_BOOT}" == "true" ]]; then
+        [[ -e "${TARGET}/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi" ]] || CHECK_ERR+="
+ - le chargeur Windows a disparu de l'ESP (!)"
+    fi
+fi
+[[ -z "${CHECK_ERR}" ]] || die "L'installation n'est PAS démarrable :${CHECK_ERR}
+
+Ne redémarrez pas sur ce disque. Envoyez le journal ${LOG_FILE}."
+log "Vérification OK."
+
+# Journal + sauvegarde GPT sur le système installé
+mkdir -p "${TARGET}/var/log"
+lsblk -f "${DISK}" >> "${LOG_FILE}" 2>/dev/null || true
+cp -f "${LOG_FILE}" "${TARGET}/var/log/kuilinga-install.log" 2>/dev/null || true
+[[ -n "${GPT_BACKUP}" ]] && cp -f "${GPT_BACKUP}" "${TARGET}/var/log/" 2>/dev/null || true
+
+# ── 13. Fin ──────────────────────────────────────────────────────────────────
+INSTALL_OK=true
+LUKS_PASS=""
+unset LUKS_PASS 2>/dev/null || true
+sync
+umount -R "${TARGET}/boot/efi" 2>/dev/null || true
+umount -R "${TARGET}" 2>/dev/null || true
+if [[ "${USE_LUKS}" == "true" ]]; then
+    cryptsetup close "${LUKS_NAME}" 2>/dev/null || true
+fi
+[[ -n "${SWAP}" && "${USE_LUKS}" != "true" ]] && { swapoff "${SWAP}" 2>/dev/null || true; }
+trap - EXIT
+log "=== Installation terminée avec succès ==="
+
+MSG="✅ KuilingaOS a été installé avec succès sur ${DISK}."
+if [[ "${INSTALL_MODE}" == "dualboot" ]]; then
+    MSG="${MSG}
+
+Dual boot : au démarrage, le menu GRUB propose KuilingaOS et Windows.
+Si le PC démarre directement Windows : menu de démarrage (F12/F9/Échap)
+→ « KuilingaOS », ou placez KuilingaOS en premier dans l'ordre de boot du BIOS."
+    [[ "${HAS_BITLOCKER}" == "true" ]] && MSG="${MSG}
+Windows peut demander la clé de récupération BitLocker une fois."
+fi
+if [[ "${USE_LUKS}" == "true" ]]; then
+    MSG="${MSG}
+
+Chiffrement LUKS activé : phrase secrète demandée à chaque démarrage,
+avant le chargement du système (clavier ${DEF_KEYMAP})."
+fi
+MSG="${MSG}
+
+Retirez la clé USB, puis redémarrez.
+Redémarrer maintenant ?"
+
+if whiptail --title "Installation terminée" --yesno "${MSG}" 22 76; then
+    clear
+    reboot
+else
+    clear
+    echo "Installation terminée. Redémarrez quand vous le souhaitez."
+    echo "Journal : ${LOG_FILE}"
+fi

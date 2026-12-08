@@ -1,0 +1,11 @@
+[krunner.desktop]
+_launch=Meta+Space\tAlt+Space,Alt+Space\tAlt+F2\tSearch,Ouvrir KRunner
+
+[org.kde.dolphin.desktop]
+_launch=Meta+E,Meta+E,Fichiers
+
+[org.kde.plasma-systemmonitor.desktop]
+_launch=Ctrl+Shift+Esc,Ctrl+Shift+Esc,Gestionnaire de Tâches
+
+[kwin]
+Show Desktop=Meta+D,Meta+D,Afficher le bureau

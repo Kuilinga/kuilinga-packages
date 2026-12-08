@@ -1,0 +1,18 @@
+[General]
+ColorScheme=BreezeDark
+AccentColor=16,185,129
+font=Inter,10,-1,5,400,0,0,0,0,0
+fixed=Fira Code,10,-1,5,400,0,0,0,0,0
+smallFont=Inter,8,-1,5,400,0,0,0,0,0
+toolBarFont=Inter,10,-1,5,400,0,0,0,0,0
+menuFont=Inter,10,-1,5,400,0,0,0,0,0
+
+[KDE]
+LookAndFeelPackage=org.kuilinga.desktop
+AnimationDurationFactor=0.5
+
+[Icons]
+Theme=Papirus-Dark
+
+[Locale]
+Language=fr_FR

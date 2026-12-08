@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Kuilinga Excel
+GenericName=Tableur
+Comment=Créez et analysez des feuilles de calcul avec Kuilinga Excel (Similaire à Excel)
+Exec=kuilinga-excel %U
+Icon=kuilinga-excel
+Terminal=false
+Type=Application
+Categories=Office;Spreadsheet;Utility;
+StartupNotify=true
+StartupWMClass=DesktopEditors
+MimeType=application/vnd.ms-excel;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.oasis.opendocument.spreadsheet;text/csv;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=Nouvelle feuille de calcul
+Exec=kuilinga-excel

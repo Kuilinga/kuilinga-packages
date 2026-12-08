@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Centre de Contrôle
+GenericName=Tableau de Bord
+Comment=Gérez votre système KuilingaOS en toute simplicité
+Exec=kuilinga-control-center
+Icon=kuilinga-logo
+Terminal=false
+Type=Application
+Categories=System;Settings;Utility;
+StartupNotify=true

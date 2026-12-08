@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = onlyoffice-bin
+Target = kuilinga-office-branding
+
+[Action]
+Description = Application du branding Kuilinga Office...
+When = PostTransaction
+Exec = /usr/lib/kuilinga/apply-office-branding.sh

@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Kuilinga Word
+GenericName=Éditeur de texte
+Comment=Rédigez et mettez en forme vos documents avec Kuilinga Word (Similaire à Word)
+Exec=kuilinga-word %U
+Icon=kuilinga-word
+Terminal=false
+Type=Application
+Categories=Office;WordProcessor;Utility;
+StartupNotify=true
+StartupWMClass=DesktopEditors
+MimeType=application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;application/rtf;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=Nouveau document
+Exec=kuilinga-word

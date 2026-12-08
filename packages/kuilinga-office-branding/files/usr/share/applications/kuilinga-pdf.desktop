@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Kuilinga PDF
+GenericName=Lecteur PDF
+Comment=Visualisez et annotez des documents PDF avec Kuilinga PDF (Similaire à Acrobat Reader)
+Exec=kuilinga-pdf %U
+Icon=kuilinga-pdf
+Terminal=false
+Type=Application
+Categories=Office;Viewer;Utility;
+StartupNotify=true
+StartupWMClass=DesktopEditors
+MimeType=application/pdf;
