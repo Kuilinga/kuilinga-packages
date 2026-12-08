@@ -62,7 +62,7 @@ cat > "${ROOT_DIR}/repo/index.html" <<'EOF'
   <p>Dépôt officiel des paquets KuilingaOS (<code>x86_64</code> / <code>any</code>).</p>
   <pre>[kuilinga]
 SigLevel = Optional TrustAll
-Server = https://tallhamadou.github.io/kuilinga-packages/$arch</pre>
+Server = https://kuilinga.github.io/kuilinga-packages/$arch</pre>
 </body>
 </html>
 EOF

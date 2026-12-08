@@ -22,8 +22,8 @@ Monorepo modulaire des outils, thèmes et configurations **KuilingaOS**, compil�
 
 ## Publication gratuite sur GitHub Pages
 
-1. Crée le dépôt GitHub `TALLHAMADOU/kuilinga-packages` et pousse `main`.
+1. Crée le dépôt GitHub `kuilinga/kuilinga-packages` et pousse `main`.
 2. Dans **Settings → Pages → Source**, sélectionne **GitHub Actions**.
 3. *(Optionnel recommandé)* Ajoute les secrets `KUILINGA_GPG_PRIVATE_KEY` et `KUILINGA_GPG_KEY_ID` pour activer la signature GPG automatique.
 4. Le dépôt `pacman` est immédiatement disponible à :
-   `https://tallhamadou.github.io/kuilinga-packages/$arch`
+   `https://kuilinga.github.io/kuilinga-packages/$arch`

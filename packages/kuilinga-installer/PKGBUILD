@@ -4,7 +4,7 @@ pkgver=2.0.0
 pkgrel=1
 pkgdesc='KuilingaOS guided offline installer with dual-boot GPT/EFI rollback and LUKS encryption'
 arch=('any')
-url='https://github.com/TALLHAMADOU/kuilinga-packages'
+url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
 depends=(
   'bash'

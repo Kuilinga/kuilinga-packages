@@ -4,7 +4,7 @@ pkgver=2.0.0
 pkgrel=1
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark theme, Look-and-Feel, Splash, Plymouth and SDDM branding'
 arch=('any')
-url='https://github.com/TALLHAMADOU/kuilinga-packages'
+url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
 depends=(
   'plasma-desktop'
