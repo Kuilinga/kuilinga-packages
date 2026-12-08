@@ -1,8 +1,8 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
-pkgver=2.0.0
+pkgver=2.1.0
 pkgrel=1
-pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark theme, Look-and-Feel, Splash, Plymouth and SDDM branding'
+pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark color scheme, Look-and-Feel, floating dock, Splash, Plymouth, Konsole, GTK and SDDM branding'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
@@ -24,6 +24,12 @@ package() {
   install -Dm644 "${s}/etc/xdg/ksplashrc" "${pkgdir}/etc/xdg/ksplashrc"
   install -Dm644 "${s}/etc/plymouth/plymouthd.conf" "${pkgdir}/etc/plymouth/plymouthd.conf"
 
+  # Schémas de couleurs natifs Kuilinga Emerald Dark (KDE Plasma 6 + Konsole)
+  install -Dm644 "${s}/usr/share/color-schemes/KuilingaEmeraldDark.colors" \
+                 "${pkgdir}/usr/share/color-schemes/KuilingaEmeraldDark.colors"
+  install -Dm644 "${s}/usr/share/konsole/KuilingaEmerald.colorscheme" \
+                 "${pkgdir}/usr/share/konsole/KuilingaEmerald.colorscheme"
+
   install -dm755 "${pkgdir}/etc/skel/.config" "${pkgdir}/etc/skel/.local/share/konsole"
   cp -a "${s}/etc/skel/.config/gtk-3.0" "${pkgdir}/etc/skel/.config/"
   cp -a "${s}/etc/skel/.config/gtk-4.0" "${pkgdir}/etc/skel/.config/"
@@ -37,8 +43,5 @@ package() {
   cp -a "${s}/usr/share/plymouth/themes/kuilinga" "${pkgdir}/usr/share/plymouth/themes/"
   cp -a "${s}/usr/share/wallpapers/kuilinga" "${pkgdir}/usr/share/wallpapers/"
   install -Dm644 "${s}/usr/share/pixmaps/kuilinga-logo.png" "${pkgdir}/usr/share/pixmaps/kuilinga-logo.png"
-
-  if [[ -f "${s}/usr/share/sddm/themes/breeze/theme.conf.user" ]]; then
-    install -Dm644 "${s}/usr/share/sddm/themes/breeze/theme.conf.user" "${pkgdir}/usr/share/sddm/themes/breeze/theme.conf.user"
-  fi
+  install -Dm644 "${s}/usr/share/sddm/themes/breeze/theme.conf.user" "${pkgdir}/usr/share/sddm/themes/breeze/theme.conf.user"
 }

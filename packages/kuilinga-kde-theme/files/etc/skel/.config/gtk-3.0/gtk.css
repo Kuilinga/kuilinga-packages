@@ -1,0 +1,8 @@
+/* KuilingaOS Emerald Dark — harmonisation GTK */
+@define-color theme_selected_bg_color #10b981;
+@define-color theme_selected_fg_color #030712;
+@define-color accent_bg_color #10b981;
+@define-color accent_fg_color #030712;
+@define-color accent_color #34d399;
+@define-color window_bg_color #0b1014;
+@define-color view_bg_color #0f161b;

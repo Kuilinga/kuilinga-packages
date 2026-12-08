@@ -1,6 +1,7 @@
-// Thème KuilingaOS - Mise en page de l'environnement Plasma
+// Thème KuilingaOS v2 — Panneau flottant moderne Emerald Dark
 var panel = new Panel
-panel.height = 44
+panel.floating = true
+panel.height = 48
 panel.location = "bottom"
 
 // Menu démarrer Kuilinga avec son logo
@@ -8,10 +9,11 @@ var kickoff = panel.addWidget("org.kde.plasma.kickoff")
 kickoff.currentConfigGroup = ["General"]
 kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")
 
-// Docker centré (Taskbar centré grâce à des spacers)
+// Dock centré (Taskbar centré grâce aux spacers)
 panel.addWidget("org.kde.plasma.panelspacer")
 var tasks = panel.addWidget("org.kde.plasma.icontasks")
 tasks.currentConfigGroup = ["General"]
+tasks.writeConfig("fill", false)
 tasks.writeConfig("launchers", [
     "preferred://browser",
     "preferred://filemanager",
@@ -34,4 +36,3 @@ for (var j = 0; j < desktopsArray.length; j++) {
     desktopsArray[j].writeConfig("plugin", "org.kde.desktopcontainment");
     desktopsArray[j].writeConfig("url", "desktop:/");
 }
-
