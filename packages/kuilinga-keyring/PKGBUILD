@@ -1,0 +1,16 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-keyring
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS PGP keyring for official repository signature verification'
+arch=('any')
+url='https://github.com/kuilinga/kuilinga-packages'
+license=('GPL-3.0-or-later')
+install=kuilinga-keyring.install
+
+package() {
+  local s="${startdir}/files/usr/share/pacman/keyrings"
+  install -Dm644 "${s}/kuilinga.gpg" "${pkgdir}/usr/share/pacman/keyrings/kuilinga.gpg"
+  install -Dm644 "${s}/kuilinga-trusted" "${pkgdir}/usr/share/pacman/keyrings/kuilinga-trusted"
+  install -Dm644 "${s}/kuilinga-revoked" "${pkgdir}/usr/share/pacman/keyrings/kuilinga-revoked"
+}

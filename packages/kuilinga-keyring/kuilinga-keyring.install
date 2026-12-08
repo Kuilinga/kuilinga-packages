@@ -1,0 +1,9 @@
+post_install() {
+  if [[ -x /usr/bin/pacman-key ]] && [[ -d /etc/pacman.d/gnupg ]]; then
+    pacman-key --populate kuilinga >/dev/null 2>&1 || true
+  fi
+}
+
+post_upgrade() {
+  post_install
+}

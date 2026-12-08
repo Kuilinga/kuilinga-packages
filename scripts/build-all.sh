@@ -9,6 +9,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${REPO_DIR:-${ROOT_DIR}/repo/x86_64}"
 PACKAGES=(
+  kuilinga-keyring
   kuilinga-base
   kuilinga-kde-theme
   kuilinga-office-branding
@@ -43,6 +44,9 @@ if [[ -n "${GPG_KEY_ID:-}" ]]; then
 fi
 repo-add "${REPO_ADD_ARGS[@]}" "${REPO_DIR}/kuilinga.db.tar.zst" "${REPO_DIR}"/*.pkg.tar.zst
 
+# Exporter la clé publique ASCII à la racine de GitHub Pages
+cp -f "${ROOT_DIR}/packages/kuilinga-keyring/files/usr/share/pacman/keyrings/kuilinga.asc" "${ROOT_DIR}/repo/kuilinga.gpg"
+
 # Index minimal pour GitHub Pages
 cat > "${ROOT_DIR}/repo/index.html" <<'EOF'
 <!doctype html>
@@ -59,9 +63,10 @@ cat > "${ROOT_DIR}/repo/index.html" <<'EOF'
 </head>
 <body>
   <h1>KuilingaOS Pacman Repository</h1>
-  <p>Dépôt officiel des paquets KuilingaOS (<code>x86_64</code> / <code>any</code>).</p>
+  <p>Dépôt officiel signé GPG des paquets KuilingaOS (<code>x86_64</code> / <code>any</code>).</p>
+  <p>Empreinte GPG : <code>4DA78C3C7607185D48796B0B21462AC637E99DC9</code> (<a href="kuilinga.gpg" style="color:#34d399">kuilinga.gpg</a>)</p>
   <pre>[kuilinga]
-SigLevel = Optional TrustAll
+SigLevel = Required DatabaseRequired
 Server = https://kuilinga.github.io/kuilinga-packages/$arch</pre>
 </body>
 </html>
