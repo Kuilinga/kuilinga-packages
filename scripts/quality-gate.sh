@@ -37,8 +37,10 @@ for s in "${SH_SCRIPTS[@]}"; do
 done
 ok "bash -n sur ${#SH_SCRIPTS[@]} scripts"
 
-python3 -B -c "import ast; ast.parse(open('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/launcher.py', encoding='utf-8').read())" \
-  && ok "syntaxe Python launcher.py" || bad "syntaxe Python launcher.py"
+python3 -B -c "import ast; [ast.parse(open(p, encoding='utf-8').read()) for p in ('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/core.py', 'packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py')]" \
+  && ok "syntaxe Python core.py + app.py" || bad "syntaxe Python Control Center"
+python3 -B tests/test_control_center.py >/dev/null 2>&1 \
+  && ok "tests unitaires Control Center (core.py)" || bad "tests unitaires Control Center"
 python3 -B -c "import json; json.load(open('packages/kuilinga-base/files/etc/firefox/policies/policies.json', encoding='utf-8'))" \
   && ok "JSON valide : firefox policies.json" || bad "JSON invalide : firefox policies.json"
 grep -q 'target="DROP"' packages/kuilinga-base/files/etc/firewalld/zones/kuilinga-workstation.xml \

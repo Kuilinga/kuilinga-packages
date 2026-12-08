@@ -1,3 +1,2 @@
 #!/usr/bin/env bash
-# Shell executable to launch the Kuilinga Control Center
-exec python3 /usr/share/kuilinga-control-center/launcher.py "$@"
+exec python3 /usr/share/kuilinga-control-center/app.py "$@"
