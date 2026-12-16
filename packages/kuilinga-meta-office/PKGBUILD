@@ -1,0 +1,27 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-meta-office
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS meta-package: full office suite, printing (CUPS), scanning (SANE) and French spellcheck'
+arch=('any')
+url='https://github.com/kuilinga/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=(
+  'kuilinga-office-branding'
+  'okular'
+  'cups'
+  'cups-pdf'
+  'system-config-printer'
+  'sane'
+  'simple-scan'
+  'hunspell'
+  'hunspell-fr'
+  'ttf-liberation'
+  'ttf-carlito'
+  'ttf-caladea'
+  'noto-fonts'
+)
+
+package() {
+  : # Méta-paquet pur (dépendances uniquement — standard Arch Linux)
+}

@@ -1,0 +1,31 @@
+# KuilingaOS — Profil AppArmor pour Kuilinga Office (OnlyOffice DesktopEditors)
+# Mode complain par défaut (audit non bloquant ; passer en enforce via : sudo aa-enforce kuilinga-office)
+abi <abi/3.0>,
+
+include <tunables/global>
+
+profile kuilinga-office /opt/onlyoffice/desktopeditors/DesktopEditors flags=(complain) {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/audio>
+  include <abstractions/X>
+  include <abstractions/wayland>
+  include <abstractions/dbus-session-strict>
+  include <abstractions/nameservice>
+
+  /opt/onlyoffice/** mr,
+  /opt/onlyoffice/desktopeditors/** ix,
+  /usr/share/kuilinga/** r,
+
+  # Documents utilisateur uniquement
+  owner @{HOME}/** rw,
+  /tmp/** rw,
+  /run/user/[0-9]*/** rw,
+
+  # Interdire l'accès aux secrets locaux (SSH, GPG, trousseaux)
+  deny owner @{HOME}/.ssh/** rwklx,
+  deny owner @{HOME}/.gnupg/** rwklx,
+  deny /etc/shadow r,
+  deny /etc/sudoers* r,
+}

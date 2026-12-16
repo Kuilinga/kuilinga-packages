@@ -1,11 +1,11 @@
 [General]
 ColorScheme=KuilingaEmeraldDark
 AccentColor=16,185,129
-font=Inter,10,-1,5,400,0,0,0,0,0
-fixed=Fira Code,10,-1,5,400,0,0,0,0,0
-smallFont=Inter,8,-1,5,400,0,0,0,0,0
-toolBarFont=Inter,10,-1,5,400,0,0,0,0,0
-menuFont=Inter,10,-1,5,400,0,0,0,0,0
+font=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+fixed=Fira Code,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [KDE]
 LookAndFeelPackage=org.kuilinga.desktop

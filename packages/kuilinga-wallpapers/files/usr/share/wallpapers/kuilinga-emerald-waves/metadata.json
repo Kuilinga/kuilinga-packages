@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "design@kuilinga.tech",
+        "Name": "Kuilinga Technologies"
+      }
+    ],
+    "Id": "kuilinga-emerald-waves",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Kuilinga Emerald Waves"
+  },
+  "KPackageStructure": "Plasma/Wallpaper"
+}

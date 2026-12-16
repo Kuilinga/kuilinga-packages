@@ -11,9 +11,10 @@ bad() { printf '  [FAIL] %s\n' "$*"; fail=$((fail + 1)); }
 
 echo "=== KuilingaOS Packages Quality Gate ==="
 
-echo "[1/4] Syntaxe PKGBUILD et conformité FHS (zéro /usr/local)"
+echo "[1/4] Syntaxe PKGBUILD et conformité Arch FHS (zéro /usr/local)"
 for pb in packages/*/PKGBUILD; do
-  bash -n "${pb}" && ok "syntaxe ${pb}" || bad "syntaxe ${pb}"
+  if bash -n "${pb}"; then ok "syntaxe ${pb}"
+  else bad "syntaxe ${pb}"; fi
   if grep -q '/usr/local' "${pb}"; then
     bad "${pb} installe dans /usr/local (interdit en packaging Arch)"
   else
@@ -21,7 +22,7 @@ for pb in packages/*/PKGBUILD; do
   fi
 done
 
-echo "[2/4] Syntaxe scripts Bash & Python"
+echo "[2/4] Syntaxe scripts, tests & garde-fous sécurité/UX"
 SH_SCRIPTS=(
   scripts/build-all.sh
   scripts/quality-gate.sh
@@ -37,22 +38,65 @@ for s in "${SH_SCRIPTS[@]}"; do
 done
 ok "bash -n sur ${#SH_SCRIPTS[@]} scripts"
 
-python3 -B -c "import ast; [ast.parse(open(p, encoding='utf-8').read()) for p in ('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/core.py', 'packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py')]" \
-  && ok "syntaxe Python core.py + app.py" || bad "syntaxe Python Control Center"
-python3 -B tests/test_control_center.py >/dev/null 2>&1 \
-  && ok "tests unitaires Control Center (core.py)" || bad "tests unitaires Control Center"
-python3 -B -c "import json; json.load(open('packages/kuilinga-base/files/etc/firefox/policies/policies.json', encoding='utf-8'))" \
-  && ok "JSON valide : firefox policies.json" || bad "JSON invalide : firefox policies.json"
-grep -q 'target="DROP"' packages/kuilinga-base/files/etc/firewalld/zones/kuilinga-workstation.xml \
-  && ok "firewalld zone DROP zéro port entrant" || bad "firewalld zone non durcie"
-grep -q 'server min protocol = SMB3' packages/kuilinga-base/files/etc/samba/smb.conf \
-  && ok "Samba SMB3 + signing obligatoire" || bad "Samba non durci"
-grep -q 'DNSOverTLS=opportunistic' packages/kuilinga-base/files/etc/systemd/resolved.conf.d/10-kuilinga-dns.conf \
-  && ok "DNS-over-TLS + DNSSEC configurés" || bad "DNS-over-TLS absent"
+if python3 -B -c "import ast; [ast.parse(open(p, encoding='utf-8').read()) for p in ('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/core.py', 'packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py')]"; then
+  ok "syntaxe Python core.py + app.py"
+else
+  bad "syntaxe Python Control Center"
+fi
+if python3 -B tests/test_control_center.py >/dev/null 2>&1; then
+  ok "tests unitaires Control Center (core.py)"
+else
+  bad "tests unitaires Control Center"
+fi
+if python3 -B -c "import glob, json; [json.load(open(p, encoding='utf-8')) for p in ['packages/kuilinga-base/files/etc/firefox/policies/policies.json', *glob.glob('packages/kuilinga-wallpapers/files/usr/share/wallpapers/*/metadata.json')]]"; then
+  ok "JSON valides (Firefox policies + metadata wallpapers)"
+else
+  bad "JSON invalide dans policies.json ou wallpapers"
+fi
+if grep -q 'target="DROP"' packages/kuilinga-base/files/etc/firewalld/zones/kuilinga-workstation.xml; then
+  ok "firewalld zone DROP zéro port entrant"
+else
+  bad "firewalld zone non durcie"
+fi
+if grep -q 'server min protocol = SMB3' packages/kuilinga-base/files/etc/samba/smb.conf; then
+  ok "Samba SMB3 + signing obligatoire"
+else
+  bad "Samba non durci"
+fi
+if grep -q 'DNSOverTLS=opportunistic' packages/kuilinga-base/files/etc/systemd/resolved.conf.d/10-kuilinga-dns.conf; then
+  ok "DNS-over-TLS + DNSSEC configurés"
+else
+  bad "DNS-over-TLS absent"
+fi
+if grep -qx '%wheel ALL=(ALL:ALL) ALL' packages/kuilinga-base/files/etc/sudoers.d/08-kuilinga-wheel \
+   && ! grep -qE '^[[:space:]]*[^#[:space:]].*NOPASSWD' packages/kuilinga-base/files/etc/sudoers.d/08-kuilinga-wheel; then
+  ok "sudoers 08-kuilinga-wheel persistant sans NOPASSWD"
+else
+  bad "08-kuilinga-wheel manquant ou invalide"
+fi
+if grep -qx 'font=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1' packages/kuilinga-kde-theme/files/etc/xdg/kdeglobals; then
+  ok "kdeglobals polices Qt6 16 champs (9 pt Regular)"
+else
+  bad "kdeglobals format de police Qt6 invalide"
+fi
+wm_count="$(grep -rl '^StartupWMClass=DesktopEditors$' packages/kuilinga-office-branding/files/usr/share/applications/ | wc -l)"
+if [[ "${wm_count}" == "1" ]] \
+   && grep -qx 'StartupWMClass=DesktopEditors' packages/kuilinga-office-branding/files/usr/share/applications/kuilinga-office.desktop; then
+  ok "StartupWMClass=DesktopEditors unique sur kuilinga-office.desktop"
+else
+  bad "StartupWMClass=DesktopEditors dupliqué (${wm_count} fichiers)"
+fi
+if grep -q 'abi <abi/3.0>,' packages/kuilinga-apparmor-profiles/files/etc/apparmor.d/kuilinga-control-center \
+   && grep -q 'abi <abi/3.0>,' packages/kuilinga-apparmor-profiles/files/etc/apparmor.d/kuilinga-office; then
+  ok "profils AppArmor (ABI 3.0, complain mode)"
+else
+  bad "profils AppArmor incomplets"
+fi
 
 echo "[3/4] ShellCheck"
 if command -v shellcheck >/dev/null 2>&1; then
-  shellcheck -S warning -x -s bash "${SH_SCRIPTS[@]}" && ok "shellcheck" || bad "shellcheck"
+  if shellcheck -S warning -x -s bash "${SH_SCRIPTS[@]}"; then ok "shellcheck"
+  else bad "shellcheck"; fi
 else
   echo "  [WARN] shellcheck absent en local"
 fi

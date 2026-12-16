@@ -5,6 +5,14 @@ post_install() {
   if [[ -f /usr/share/kuilinga/security/faillock.conf ]]; then
     install -Dm644 /usr/share/kuilinga/security/faillock.conf /etc/security/faillock.conf 2>/dev/null || true
   fi
+  # S'assurer que systemd-resolved n'est pas masqué (cohérence avec 10-kuilinga-dns.conf)
+  if [[ -L /etc/systemd/system/dbus-org.freedesktop.resolve1.service ]] \
+     && [[ "$(readlink /etc/systemd/system/dbus-org.freedesktop.resolve1.service 2>/dev/null || true)" == "/dev/null" ]]; then
+    rm -f /etc/systemd/system/dbus-org.freedesktop.resolve1.service
+  fi
+  if command -v systemctl >/dev/null 2>&1 && [[ -f /usr/lib/systemd/system/systemd-resolved.service ]]; then
+    systemctl enable systemd-resolved.service >/dev/null 2>&1 || true
+  fi
 }
 
 post_upgrade() {

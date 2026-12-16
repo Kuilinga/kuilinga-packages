@@ -8,5 +8,4 @@ Terminal=false
 Type=Application
 Categories=Office;Viewer;Utility;
 StartupNotify=true
-StartupWMClass=DesktopEditors
 MimeType=application/pdf;

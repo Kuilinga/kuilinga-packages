@@ -34,6 +34,26 @@ class TestControlCenterCore(unittest.TestCase):
             self.assertIn("pacman -Syu", cmd[4])
             self.assertNotIn("--noconfirm", cmd[4])
 
+    def test_install_meta_package(self):
+        for meta_key in (
+            "kuilinga-meta-office",
+            "kuilinga-meta-admin",
+            "kuilinga-meta-dev",
+            "kuilinga-meta-multimedia",
+            "kuilinga-wallpapers",
+            "kuilinga-apparmor-profiles",
+        ):
+            with patch.object(core, "safe_launch", return_value=True) as mock_launch:
+                self.assertTrue(core.install_package(meta_key))
+                self.assertEqual(mock_launch.call_args[0][0][-1], meta_key)
+
+    def test_open_system_update(self):
+        with patch.object(core, "safe_launch", return_value=True) as mock_launch:
+            self.assertTrue(core.open_system_update())
+            cmd = mock_launch.call_args[0][0]
+            self.assertEqual(cmd[0], "konsole")
+            self.assertIn("sudo pacman -Syu", cmd[4])
+
     def test_install_rejects_injections(self):
         bad_inputs = [
             "x;reboot",
@@ -67,6 +87,13 @@ class TestControlCenterCore(unittest.TestCase):
             self.assertFalse(core.open_installer())
             mock_launch.assert_not_called()
             mock_notify.assert_called_once()
+
+    def test_detect_system_state_detects_meta_via_pacman(self):
+        with patch.object(core, "_installed_pacman_pkgs", return_value={"kuilinga-meta-admin", "vlc"}), \
+             patch.object(core.shutil, "which", return_value=None):
+            state = core.detect_system_state()
+            self.assertIn("kuilinga-meta-admin", state["installed_apps"])
+            self.assertIn("vlc", state["installed_apps"])
 
 
 if __name__ == "__main__":

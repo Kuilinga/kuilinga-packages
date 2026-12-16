@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Email": "design@kuilinga.tech",
+        "Name": "Kuilinga Technologies"
+      }
+    ],
+    "Id": "kuilinga-obsidian-grid",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Kuilinga Obsidian Grid"
+  },
+  "KPackageStructure": "Plasma/Wallpaper"
+}

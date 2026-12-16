@@ -1,0 +1,23 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-apparmor-profiles
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS dedicated AppArmor MAC profiles for desktop applications (complain-mode safe defaults)'
+arch=('any')
+url='https://github.com/kuilinga/kuilinga-packages'
+license=('GPL-3.0-or-later')
+install=kuilinga-apparmor-profiles.install
+depends=('apparmor')
+backup=(
+  'etc/apparmor.d/kuilinga-control-center'
+  'etc/apparmor.d/kuilinga-office'
+)
+
+package() {
+  local s="${startdir}/files"
+
+  install -Dm644 "${s}/etc/apparmor.d/kuilinga-control-center" \
+                 "${pkgdir}/etc/apparmor.d/kuilinga-control-center"
+  install -Dm644 "${s}/etc/apparmor.d/kuilinga-office" \
+                 "${pkgdir}/etc/apparmor.d/kuilinga-office"
+}

@@ -1,0 +1,6 @@
+# KuilingaOS — autorisation sudo pour le groupe wheel (live + installé).
+# Préfixé 08- pour précéder 10-kuilinga-live (règles NOPASSWD live) tout en restant
+# présent après installation (retrait de kuilinga-live).
+Defaults env_reset
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+%wheel ALL=(ALL:ALL) ALL

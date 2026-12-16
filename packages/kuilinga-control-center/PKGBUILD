@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-control-center
-pkgver=2.1.0
+pkgver=2.2.0
 pkgrel=1
 pkgdesc='KuilingaOS native PyQt6 Control Center (zero WebEngine overhead, Emerald Dark theme)'
 arch=('any')

@@ -1,0 +1,14 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-wallpapers
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS official wallpaper collection (Emerald Dark Plasma 6 KPackages, lightweight vector & 4K ready)'
+arch=('any')
+url='https://github.com/kuilinga/kuilinga-packages'
+license=('CC-BY-SA-4.0')
+
+package() {
+  local s="${startdir}/files/usr/share/wallpapers"
+  install -dm755 "${pkgdir}/usr/share/wallpapers"
+  cp -a "${s}/." "${pkgdir}/usr/share/wallpapers/"
+}

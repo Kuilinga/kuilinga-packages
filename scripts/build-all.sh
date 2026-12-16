@@ -9,13 +9,23 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${REPO_DIR:-${ROOT_DIR}/repo/x86_64}"
 PACKAGES=(
+  # Socle & sécurité
   kuilinga-keyring
   kuilinga-base
+  kuilinga-apparmor-profiles
+  # Bureau, thème & bureautique
   kuilinga-kde-theme
+  kuilinga-wallpapers
   kuilinga-office-branding
   kuilinga-control-center
+  # Installation & session live
   kuilinga-installer
   kuilinga-live
+  # Méta-paquets métiers (standard Arch Linux)
+  kuilinga-meta-office
+  kuilinga-meta-admin
+  kuilinga-meta-dev
+  kuilinga-meta-multimedia
 )
 
 mkdir -p "${REPO_DIR}"
@@ -44,21 +54,25 @@ if [[ -n "${GPG_KEY_ID:-}" ]]; then
 fi
 repo-add "${REPO_ADD_ARGS[@]}" "${REPO_DIR}/kuilinga.db.tar.zst" "${REPO_DIR}"/*.pkg.tar.zst
 
-# Exporter la clé publique ASCII à la racine de GitHub Pages
-cp -f "${ROOT_DIR}/packages/kuilinga-keyring/files/usr/share/pacman/keyrings/kuilinga.asc" "${ROOT_DIR}/repo/kuilinga.gpg"
+# Exporter la clé publique ASCII et l'index à la racine du dépôt
+REPO_ROOT="$(dirname "${REPO_DIR}")"
+mkdir -p "${REPO_ROOT}"
+cp -f "${ROOT_DIR}/packages/kuilinga-keyring/files/usr/share/pacman/keyrings/kuilinga.asc" "${REPO_ROOT}/kuilinga.gpg"
 
 # Index minimal pour GitHub Pages
-cat > "${ROOT_DIR}/repo/index.html" <<'EOF'
+cat > "${REPO_ROOT}/index.html" <<'EOF'
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <title>Dépôt Pacman KuilingaOS</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0b0f14; color: #f3f4f6; max-width: 720px; margin: 4rem auto; padding: 0 1.5rem; }
+    body { font-family: system-ui, sans-serif; background: #0b0f14; color: #f3f4f6; max-width: 760px; margin: 4rem auto; padding: 0 1.5rem; }
     h1 { color: #10b981; }
+    h2 { color: #e5e7eb; margin-top: 2rem; font-size: 1.1rem; }
     pre { background: #111827; border: 1px solid #1f2937; padding: 1rem; border-radius: 8px; overflow-x: auto; }
     code { color: #34d399; }
+    li { margin: 0.35rem 0; color: #d1d5db; }
   </style>
 </head>
 <body>
@@ -68,6 +82,13 @@ cat > "${ROOT_DIR}/repo/index.html" <<'EOF'
   <pre>[kuilinga]
 SigLevel = Required DatabaseRequired
 Server = https://kuilinga.github.io/kuilinga-packages/$arch</pre>
+  <h2>Paquets disponibles</h2>
+  <ul>
+    <li><strong>Socle &amp; sécurité</strong> : <code>kuilinga-keyring</code>, <code>kuilinga-base</code>, <code>kuilinga-apparmor-profiles</code></li>
+    <li><strong>Bureau &amp; applications</strong> : <code>kuilinga-kde-theme</code>, <code>kuilinga-wallpapers</code>, <code>kuilinga-office-branding</code>, <code>kuilinga-control-center</code></li>
+    <li><strong>Installation &amp; live</strong> : <code>kuilinga-installer</code>, <code>kuilinga-live</code></li>
+    <li><strong>Méta-paquets métiers</strong> : <code>kuilinga-meta-office</code>, <code>kuilinga-meta-admin</code>, <code>kuilinga-meta-dev</code>, <code>kuilinga-meta-multimedia</code></li>
+  </ul>
 </body>
 </html>
 EOF

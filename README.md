@@ -1,29 +1,71 @@
 # KuilingaOS Packages (`kuilinga-packages`) — Architecture v2
 
-Monorepo modulaire des outils, thèmes et configurations **KuilingaOS**, compilés en vrais paquets Arch Linux (`.pkg.tar.zst`) et publiés gratuitement sous forme de dépôt `pacman` sur **GitHub Pages**.
+Monorepo officiel des paquets **KuilingaOS** conformes aux standards **Arch Linux** (FHS strict, zéro `/usr/local`, zéro fork des paquets cœur Arch, drop-ins `/etc/*.d/`, `backup=()`), compilés en `.pkg.tar.zst`, signés GPG et publiés en dépôt `pacman` sur GitHub Pages.
 
-## Paquets isolés
+## Dépôt Pacman `[kuilinga]`
 
-| Paquet | Rôle |
-| :--- | :--- |
-| `kuilinga-base` | Socle système, durcissement `sysctl`, MAC/IPv6 privacy, `pwquality`, ZRAM, polices métriques |
-| `kuilinga-kde-theme` | Thème KDE Plasma 6 **Emerald Dark**, Look-and-Feel, Splash QML, Plymouth (avec prompt LUKS), SDDM, Konsole, fond d'écran |
-| `kuilinga-office-branding` | Lanceurs `kuilinga-{office,word,excel,powerpoint,pdf}` (Wayland XWayland + garde VM), logos SVG OnlyOffice 10.0, mode sombre/FR, MIME OpenDocument |
-| `kuilinga-control-center` | Centre de Contrôle KuilingaOS (prêt pour migration Qt6/QML natif en v2) |
-| `kuilinga-installer` | Installateur hors-ligne avec dual-boot (rollback GPT/EFI auto) et chiffrement LUKS |
-| `kuilinga-live` | Session Live uniquement — supprimé proprement par `pacman -Rdd kuilinga-live` à la fin de l'installation |
+```ini
+[kuilinga]
+SigLevel = Required DatabaseRequired
+Server = https://kuilinga.github.io/kuilinga-packages/$arch
+```
+
+Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9` (`kuilinga-keyring`).
+
+---
+
+## Catalogue des 13 paquets
+
+### 1. Socle & sécurité
+| Paquet | Version | Rôle |
+| :--- | :--- | :--- |
+| `kuilinga-keyring` | `2.0.0` | Clé publique GPG `[kuilinga]` + population automatique (`pacman-key --populate kuilinga`) |
+| `kuilinga-base` | `2.1.0` | Durcissement `sysctl`, blacklist modules DMA/FS, zone `firewalld` `DROP`, `systemd-resolved` DNS-over-TLS, Samba SMB3 signé, SSH off, `08-kuilinga-wheel`, `pwquality`/`faillock`, politiques Firefox, ZRAM, AppArmor GRUB |
+| `kuilinga-apparmor-profiles` | `2.0.0` | Profils AppArmor dédiés (`kuilinga-control-center`, `kuilinga-office`) en mode `complain` sûr par défaut (activables en `enforce` via `sudo aa-enforce`) |
+
+### 2. Bureau, design & applications
+| Paquet | Version | Rôle |
+| :--- | :--- | :--- |
+| `kuilinga-kde-theme` | `2.2.0` | Thème KDE Plasma 6 **Emerald Dark**, polices Qt6 9 pt Regular (`Inter` / `Fira Code`), icônes bureau 32 px (`iconSize = 1`), panneau flottant 44 px, Splash QML, Plymouth, SDDM, Konsole, GTK 3/4 |
+| `kuilinga-wallpapers` | `2.0.0` | Collection officielle de fonds d'écran KuilingaOS (KPackages Plasma 6 vectoriels légers, séparés du thème pour rester modulaire) |
+| `kuilinga-office-branding` | `2.0.2` | Lanceurs `kuilinga-{office,word,excel,powerpoint,pdf}` (XWayland + garde VM), logos SVG OnlyOffice, mode sombre/FR, MIME OpenDocument, `StartupWMClass` propre |
+| `kuilinga-control-center` | `2.2.0` | Centre de Contrôle **PyQt6 natif** (sans `qt6-webengine`), mises à jour système (`pacman -Syu`), logithèque + installation en 1 clic des méta-paquets métiers |
+
+### 3. Installation & session live
+| Paquet | Version | Rôle |
+| :--- | :--- | :--- |
+| `kuilinga-installer` | `2.1.0` | Installateur hors-ligne (clone squashfs, dual-boot GPT/EFI avec rollback, LUKS2 `/boot` séparé, conservation `systemd-resolved` DoT et `sudo` wheel, retrait propre via pacman) |
+| `kuilinga-live` | `2.0.1` | Session Live uniquement (`kuilinga-init`, autologin SDDM, `10-kuilinga-live`, polkit live) — supprimé automatiquement à la fin de l'installation |
+
+### 4. Méta-paquets métiers (standard Arch Linux)
+Paquets légers (`arch=('any')`, dépendances uniquement, inspirés des profils métiers Parrot/Ubuntu tout en restant 100 % Arch natif) :
+
+| Méta-paquet | Contenu | Commande |
+| :--- | :--- | :--- |
+| `kuilinga-meta-office` | Bureautique complète, impression CUPS, scanner SANE, correcteur FR, polices étendues | `sudo pacman -S kuilinga-meta-office` |
+| `kuilinga-meta-admin` | Administration & réseau (`btop`, `nmap`, `tcpdump`, `mtr`, `wireguard-tools`, `remmina`, `keepassxc`, `rclone`, `tmux`) | `sudo pacman -S kuilinga-meta-admin` |
+| `kuilinga-meta-dev` | Développement (`code`, `base-devel`, `git`, `python`, `nodejs`, `docker`, `jq`, `ripgrep`, `fd`, `shellcheck`) | `sudo pacman -S kuilinga-meta-dev` |
+| `kuilinga-meta-multimedia` | Création & médias (`vlc`, `gimp`, `inkscape`, `obs-studio`, `audacity`, `ffmpeg`, codecs GStreamer) | `sudo pacman -S kuilinga-meta-multimedia` |
+
+---
+
+## Principes d'architecture Arch Linux respectés
+
+1. **Zéro fork des paquets cœur Arch** : le noyau `linux`, `systemd`, `plasma-desktop`, `glibc` restent 100 % officiels Arch Linux.
+2. **Conformité FHS stricte** : aucun fichier dans `/usr/local` (contrôlé par `scripts/quality-gate.sh`) ; configurations via drop-ins (`/etc/sysctl.d/`, `/etc/security/pwquality.conf.d/`, `/etc/sudoers.d/`, `/etc/default/grub.d/`).
+3. **Zéro conflit de fichiers** avec les paquets amont (`pam`, `libpwquality`, `plymouth`, `sudo`, `breeze`).
+4. **Mises à jour continues** : chaque amélioration passe par un bump de `pkgver` → CI build + signature GPG → `sudo pacman -Syu` sur tous les postes déployés.
 
 ## Commandes locales (Arch Linux)
 
 ```bash
-./scripts/quality-gate.sh   # Lint, syntaxe, FHS, shellcheck, Python
-./scripts/build-all.sh      # Compile les 6 paquets dans repo/x86_64/ + kuilinga.db.tar.zst
+./scripts/quality-gate.sh   # Syntaxe PKGBUILD, FHS, tests Python, ShellCheck, sécurité/UX
+./scripts/build-all.sh      # Compile les 13 paquets dans repo/x86_64/ + kuilinga.db.tar.zst
 ```
 
-## Publication gratuite sur GitHub Pages
+## Publication automatique (GitHub Actions + GitHub Pages)
 
-1. Crée le dépôt GitHub `kuilinga/kuilinga-packages` et pousse `main`.
-2. Dans **Settings → Pages → Source**, sélectionne **GitHub Actions**.
-3. *(Optionnel recommandé)* Ajoute les secrets `KUILINGA_GPG_PRIVATE_KEY` et `KUILINGA_GPG_KEY_ID` pour activer la signature GPG automatique.
-4. Le dépôt `pacman` est immédiatement disponible à :
-   `https://kuilinga.github.io/kuilinga-packages/$arch`
+À chaque push sur `main` ou tag `v*`, `.github/workflows/publish-repo.yml` :
+1. Exécute `./scripts/quality-gate.sh` dans `archlinux:base-devel`.
+2. Compile et signe les 13 paquets + `kuilinga.db.tar.zst` avec les secrets `KUILINGA_GPG_PRIVATE_KEY` et `KUILINGA_GPG_KEY_ID`.
+3. Déploie le dépôt signé sur `https://kuilinga.github.io/kuilinga-packages/$arch`.

@@ -1,0 +1,29 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-meta-admin
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='KuilingaOS meta-package: system administration, network diagnostics, VPN and security utilities'
+arch=('any')
+url='https://github.com/kuilinga/kuilinga-packages'
+license=('GPL-3.0-or-later')
+depends=(
+  'btop'
+  'htop'
+  'nmap'
+  'tcpdump'
+  'mtr'
+  'bind'
+  'whois'
+  'wireguard-tools'
+  'remmina'
+  'freerdp'
+  'keepassxc'
+  'rclone'
+  'rsync'
+  'tmux'
+  'openssh'
+)
+
+package() {
+  : # Méta-paquet pur (dépendances uniquement — standard Arch Linux)
+}

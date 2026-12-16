@@ -1,0 +1,38 @@
+# KuilingaOS — Profil AppArmor pour le Centre de Contrôle PyQt6
+# Mode complain par défaut (audit non bloquant ; passer en enforce via : sudo aa-enforce kuilinga-control-center)
+abi <abi/3.0>,
+
+include <tunables/global>
+
+profile kuilinga-control-center /usr/bin/kuilinga-control-center flags=(complain) {
+  include <abstractions/base>
+  include <abstractions/python>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/dbus-session-strict>
+
+  /usr/bin/kuilinga-control-center r,
+  /usr/bin/python3* ix,
+  /usr/share/kuilinga-control-center/** r,
+  /usr/share/pixmaps/kuilinga-logo.png r,
+
+  # Lecture état système et clavier
+  /run/archiso/ r,
+  /etc/xdg/kdeglobals r,
+  owner @{HOME}/.config/kxkbrc r,
+
+  # Actions autorisées (délégation à des binaires dédiés)
+  /usr/bin/konsole Ux,
+  /usr/bin/notify-send Ux,
+  /usr/bin/kwriteconfig6 Ux,
+  /usr/bin/dbus-send Ux,
+  /usr/bin/pacman ix,
+  /var/lib/pacman/local/** r,
+  /usr/bin/firefox Ux,
+  /usr/bin/kuilinga-word Ux,
+  /usr/bin/systemsettings Ux,
+
+  # Bloquer l'accès aux clés privées utilisateur
+  deny owner @{HOME}/.ssh/** rwklx,
+  deny owner @{HOME}/.gnupg/** rwklx,
+}

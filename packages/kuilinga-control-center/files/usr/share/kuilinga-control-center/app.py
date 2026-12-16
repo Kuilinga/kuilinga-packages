@@ -268,21 +268,36 @@ class ControlCenterWindow(QMainWindow):
             lambda: core.safe_launch(["firefox"], "Firefox"),
         )
         c3, _ = make_card(
+            "Mises à jour KuilingaOS",
+            "Met à jour le système, les paquets signés [kuilinga] et les correctifs de sécurité (pacman -Syu).",
+            "Mettre à jour",
+            core.open_system_update,
+            primary=True,
+        )
+        c4, _ = make_card(
             "Diagnostic Réseau",
-            "Vérifie NetworkManager, la connectivité IP et la résolution DNS chiffrée.",
+            "Vérifie NetworkManager, la connectivité IP et la résolution DNS chiffrée (DoT).",
             "Tester le réseau",
             core.open_network_diag,
         )
-        c4, _ = make_card(
+        c5, _ = make_card(
             "Paramètres Système",
             "Personnalisation KDE Plasma 6, écrans, Bluetooth, Wi-Fi et imprimantes.",
             "Ouvrir les paramètres",
             lambda: core.safe_launch(["systemsettings"], "les paramètres système"),
         )
+        c6, _ = make_card(
+            "Profils Métiers (Logithèque)",
+            "Installez en 1 clic les packs Bureautique, Administration, Développement ou Multimédia.",
+            "Ouvrir la Logithèque",
+            lambda: self.nav.setCurrentRow(2),
+        )
         grid.addWidget(c1, 0, 0)
         grid.addWidget(c2, 0, 1)
         grid.addWidget(c3, 1, 0)
         grid.addWidget(c4, 1, 1)
+        grid.addWidget(c5, 2, 0)
+        grid.addWidget(c6, 2, 1)
         layout.addLayout(grid)
         layout.addStretch(1)
         return self._wrap_scroll(page)

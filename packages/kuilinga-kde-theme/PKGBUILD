@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
-pkgver=2.1.1
+pkgver=2.2.0
 pkgrel=1
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark color scheme, Look-and-Feel, floating dock, Splash, Plymouth, Konsole, GTK and SDDM branding'
 arch=('any')

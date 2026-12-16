@@ -1,7 +1,7 @@
 // Thème KuilingaOS v2 — Panneau flottant moderne Emerald Dark
 var panel = new Panel
 panel.floating = true
-panel.height = 48
+panel.height = 44
 panel.location = "bottom"
 
 // Menu démarrer Kuilinga avec son logo
@@ -35,4 +35,8 @@ for (var j = 0; j < desktopsArray.length; j++) {
     desktopsArray[j].currentConfigGroup = ["General"];
     desktopsArray[j].writeConfig("plugin", "org.kde.desktopcontainment");
     desktopsArray[j].writeConfig("url", "desktop:/");
+    // Icônes bureau équilibrées (1 = 32 px au lieu de 3 = 64 px par défaut)
+    desktopsArray[j].writeConfig("iconSize", 1);
+    desktopsArray[j].writeConfig("labelWidth", 1);
+    desktopsArray[j].writeConfig("textLines", 2);
 }

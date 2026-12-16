@@ -1050,14 +1050,18 @@ fi
 rm -f "${TARGET}/etc/sddm.conf.d/autologin.conf"
 # getty autologin live
 rm -rf "${TARGET}/etc/systemd/system/getty@tty1.service.d"
-# sudo demande le mot de passe (au lieu du NOPASSWD live), en préservant env_reset/secure_path
-if [[ -f "${TARGET}/etc/sudoers.d/10-kuilinga-live" ]]; then
-    cat > "${TARGET}/etc/sudoers.d/10-kuilinga-live" << 'EOF'
+# sudo demande le mot de passe (au lieu du NOPASSWD live), en préservant env_reset/secure_path.
+# En v2, pacman -Rdd kuilinga-live vient de supprimer 10-kuilinga-live : on garantit donc
+# inconditionnellement l'accès sudo au groupe wheel (si 08-kuilinga-wheel n'est pas déjà là).
+rm -f "${TARGET}/etc/sudoers.d/10-kuilinga-live"
+if [[ ! -f "${TARGET}/etc/sudoers.d/08-kuilinga-wheel" && ! -f "${TARGET}/etc/sudoers.d/05-kuilinga-wheel" ]]; then
+    install -dm750 "${TARGET}/etc/sudoers.d"
+    cat > "${TARGET}/etc/sudoers.d/10-kuilinga-wheel" << 'EOF'
 Defaults env_reset
 Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 %wheel ALL=(ALL:ALL) ALL
 EOF
-    chmod 440 "${TARGET}/etc/sudoers.d/10-kuilinga-live"
+    chmod 440 "${TARGET}/etc/sudoers.d/10-kuilinga-wheel"
 fi
 # Polkit live limité → retiré
 rm -f "${TARGET}/usr/share/polkit-1/rules.d/49-nopasswd_global.rules" \
@@ -1066,7 +1070,8 @@ rm -f "${TARGET}/usr/share/polkit-1/rules.d/49-nopasswd_global.rules" \
 rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/kuilinga-init.service"
 rm -f "${TARGET}/etc/systemd/system/sysinit.target.wants/kuilinga-init.service"
 rm -f "${TARGET}/etc/systemd/system/kuilinga-init.service"
-rm -f "${TARGET}/usr/local/bin/kuilinga-init.sh"
+rm -f "${TARGET}/usr/local/bin/kuilinga-init.sh" \
+      "${TARGET}/usr/bin/kuilinga-init"
 rm -f "${TARGET}/etc/issue.d/kuilinga-live.issue"
 rm -f "${TARGET}/run/kuilinga-live-password"
 # Retirer choose-mirror (live uniquement) et le déclencheur .zprofile live
@@ -1075,9 +1080,18 @@ rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/choose-mirror.servic
       "${TARGET}/usr/local/bin/choose-mirror" \
       "${TARGET}/etc/skel/.zprofile" \
       "${TARGET}/home/${USERNAME}/.zprofile"
-# DNS géré par NetworkManager (systemd-resolved est masqué dans le profil)
-rm -f "${TARGET}/etc/resolv.conf"
-ln -sf /run/NetworkManager/resolv.conf "${TARGET}/etc/resolv.conf"
+# DNS : aligné sur kuilinga-base (dns=systemd-resolved + DNS-over-TLS opportuniste)
+if [[ -L "${TARGET}/etc/systemd/system/dbus-org.freedesktop.resolve1.service" ]] \
+   && [[ "$(readlink "${TARGET}/etc/systemd/system/dbus-org.freedesktop.resolve1.service" 2>/dev/null || true)" == "/dev/null" ]]; then
+    rm -f "${TARGET}/etc/systemd/system/dbus-org.freedesktop.resolve1.service"
+fi
+if [[ -f "${TARGET}/usr/lib/systemd/system/systemd-resolved.service" ]]; then
+    systemctl --root="${TARGET}" enable systemd-resolved.service >/dev/null 2>&1 \
+        || log "ATTENTION : systemd-resolved.service non activé"
+    ln -sf /run/systemd/resolve/stub-resolv.conf "${TARGET}/etc/resolv.conf"
+else
+    ln -sf /run/NetworkManager/resolv.conf "${TARGET}/etc/resolv.conf"
+fi
 # L'utilisateur live (sysusers) est désormais un vrai compte créé ci-dessus
 rm -f "${TARGET}/etc/sysusers.d/kuilinga.conf"
 # … et ses dossiers créés à chaque boot : avec un autre nom d'utilisateur, ce
@@ -1174,7 +1188,13 @@ for home_base in "${TARGET}/etc/skel" "${TARGET}/home/"* ; do
         sed -i '/^\[org.kde.ksmserver\]/,/^\[/{/Lock Session=none/d}' "${home_base}/.config/kglobalshortcutsrc" 2>/dev/null || true
     fi
 done
-# L'installateur et le script de provisioning live n'ont pas de sens sur le système installé
+# L'installateur et le script de provisioning live n'ont pas de sens sur le système installé :
+# en v2 on désinstalle proprement kuilinga-installer via pacman pour préserver l'intégrité pacman -Qk.
+if arch-chroot "${TARGET}" pacman -Q kuilinga-installer >/dev/null 2>&1; then
+    arch-chroot "${TARGET}" pacman -Rdd --noconfirm kuilinga-installer >/dev/null 2>&1 \
+        && log "Paquet kuilinga-installer retiré proprement" \
+        || log "ATTENTION : échec du retrait de kuilinga-installer"
+fi
 rm -f "${TARGET}/usr/share/applications/kuilinga-install.desktop" \
       "${TARGET}/root/.automated_script.sh" \
       "${TARGET}/root/.zlogin"
