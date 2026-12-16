@@ -1,0 +1,19 @@
+# KuilingaOS v2 — KWin6 verre dépoli, bordures fines et animations fluides
+[Plugins]
+blurEnabled=true
+contrastEnabled=true
+slideEnabled=true
+translucencyEnabled=true
+
+[Effect-blur]
+BlurStrength=9
+NoiseStrength=2
+
+[org.kde.kdecoration2]
+BorderSize=Tiny
+BorderSizeAuto=false
+library=org.kde.breeze
+theme=Breeze
+
+[Compositing]
+LatencyPolicy=Low

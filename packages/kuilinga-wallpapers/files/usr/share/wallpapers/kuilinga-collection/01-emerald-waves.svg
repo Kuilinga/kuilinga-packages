@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#0d2620"/>
+      <stop offset="55%" stop-color="#081317"/>
+      <stop offset="100%" stop-color="#04080b"/>
+    </radialGradient>
+    <linearGradient id="wave1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#10b981" stop-opacity="0.5"/>
+      <stop offset="65%" stop-color="#34d399" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#10b981" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="3840" height="2160" fill="url(#bg)"/>
+  <path d="M0 1560 Q 960 1180 1920 1480 T 3840 1320 L 3840 2160 L 0 2160 Z" fill="#061412" opacity="0.72"/>
+  <path d="M0 1440 Q 960 1120 1920 1420 T 3840 1240" fill="none" stroke="url(#wave1)" stroke-width="5"/>
+  <path d="M0 1540 Q 1080 1260 2040 1520 T 3840 1380" fill="none" stroke="url(#wave2)" stroke-width="3"/>
+</svg>

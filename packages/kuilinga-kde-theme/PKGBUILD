@@ -1,8 +1,8 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
-pkgver=2.2.0
+pkgver=2.3.0
 pkgrel=1
-pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark color scheme, Look-and-Feel, floating dock, Splash, Plymouth, Konsole, GTK and SDDM branding'
+pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark Pro Glass theme, custom Hyprlock-style SDDM QML, KWin blur, floating dock, Splash & Plymouth'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
@@ -14,12 +14,14 @@ depends=(
   'kde-gtk-config'
   'papirus-icon-theme'
   'plymouth'
+  'kuilinga-wallpapers'
 )
 
 package() {
   local s="${startdir}/files"
 
   install -Dm644 "${s}/etc/xdg/kdeglobals" "${pkgdir}/etc/xdg/kdeglobals"
+  install -Dm644 "${s}/etc/xdg/kwinrc" "${pkgdir}/etc/xdg/kwinrc"
   install -Dm644 "${s}/etc/xdg/baloofilerc" "${pkgdir}/etc/xdg/baloofilerc"
   install -Dm644 "${s}/etc/xdg/kcm-about-distrorc" "${pkgdir}/etc/xdg/kcm-about-distrorc"
   install -Dm644 "${s}/etc/xdg/ksplashrc" "${pkgdir}/etc/xdg/ksplashrc"
@@ -45,4 +47,6 @@ package() {
   cp -a "${s}/usr/share/wallpapers/kuilinga" "${pkgdir}/usr/share/wallpapers/"
   install -Dm644 "${s}/usr/share/pixmaps/kuilinga-logo.png" "${pkgdir}/usr/share/pixmaps/kuilinga-logo.png"
   install -Dm644 "${s}/usr/share/sddm/themes/breeze/theme.conf.user" "${pkgdir}/usr/share/sddm/themes/breeze/theme.conf.user"
+  install -dm755 "${pkgdir}/usr/share/sddm/themes"
+  cp -a "${s}/usr/share/sddm/themes/kuilinga" "${pkgdir}/usr/share/sddm/themes/"
 }

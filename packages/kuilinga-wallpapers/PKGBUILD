@@ -1,8 +1,8 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-wallpapers
-pkgver=2.0.0
+pkgver=2.1.0
 pkgrel=1
-pkgdesc='KuilingaOS official wallpaper collection (Emerald Dark Plasma 6 KPackages, lightweight vector & 4K ready)'
+pkgdesc='KuilingaOS official random wallpaper collection (Plasma 6 slideshow + SDDM Kuilinga Glass, lightweight SVG & WebP)'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('CC-BY-SA-4.0')

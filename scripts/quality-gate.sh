@@ -98,6 +98,24 @@ if grep -qE "^sha256sums=\('[0-9a-f]{64}'\)$" packages/kuilinga-office/PKGBUILD 
 else
   bad "kuilinga-office PKGBUILD sans SHA256 valide ou provides manquant"
 fi
+if [[ -f packages/kuilinga-kde-theme/files/usr/share/sddm/themes/kuilinga/Main.qml ]] \
+   && [[ -f packages/kuilinga-kde-theme/files/etc/xdg/kwinrc ]] \
+   && grep -q 'blurEnabled=true' packages/kuilinga-kde-theme/files/etc/xdg/kwinrc; then
+  ok "thème SDDM Kuilinga Glass + KWin blur présents"
+else
+  bad "thème SDDM Kuilinga Glass ou kwinrc manquant"
+fi
+if grep -q 'background: transparent;' packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py; then
+  ok "Control Center QLabel transparent (zéro bande noire dans les cartes)"
+else
+  bad "Control Center manque QLabel background: transparent"
+fi
+wall_count="$(find packages/kuilinga-wallpapers/files/usr/share/wallpapers/kuilinga-collection -type f | wc -l)"
+if (( wall_count >= 2 )); then
+  ok "collection fonds aléatoires (${wall_count} fichiers dans kuilinga-collection)"
+else
+  bad "kuilinga-collection doit contenir au moins 2 fonds pour le mode aléatoire"
+fi
 
 echo "[3/4] ShellCheck"
 if command -v shellcheck >/dev/null 2>&1; then

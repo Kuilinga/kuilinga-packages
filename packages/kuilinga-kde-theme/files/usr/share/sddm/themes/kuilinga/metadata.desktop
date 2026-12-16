@@ -1,0 +1,13 @@
+[General]
+Type=sddm-theme
+Name=Kuilinga Glass
+Description=Thème SDDM minimaliste KuilingaOS v2 inspiré de Hyprlock (verre dépoli, fond aléatoire, horloge fine)
+Author=Kuilinga Technologies
+License=GPL-3.0-or-later
+Version=2.3.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Theme-Id=kuilinga
+Theme-API=2.0
+QtVersion=6

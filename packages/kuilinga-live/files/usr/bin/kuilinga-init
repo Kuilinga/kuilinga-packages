@@ -161,16 +161,19 @@ app_desktop() {
     fi
 }
 
-for app in kuilinga-install kuilinga-control-center kuilinga-office kuilinga-word kuilinga-excel kuilinga-powerpoint kuilinga-pdf firefox; do
-    f="$(app_desktop "${app}")"
-    if [ -f "$f" ]; then
-        cp -f "$f" /home/kuilinga/Desktop/
-    fi
-done
+# Bureau live épuré : uniquement l'installateur (tous les outils sont déjà épinglés dans la barre/dock)
+rm -f /home/kuilinga/Desktop/kuilinga-office.desktop \
+      /home/kuilinga/Desktop/kuilinga-word.desktop \
+      /home/kuilinga/Desktop/kuilinga-excel.desktop \
+      /home/kuilinga/Desktop/kuilinga-powerpoint.desktop \
+      /home/kuilinga/Desktop/kuilinga-pdf.desktop \
+      /home/kuilinga/Desktop/kuilinga-control-center.desktop \
+      /home/kuilinga/Desktop/firefox.desktop \
+      /home/kuilinga/Desktop/fichiers.desktop
 
-dolphin="$(app_desktop org.kde.dolphin)"
-if [ -f "${dolphin}" ]; then
-    cp -f "${dolphin}" /home/kuilinga/Desktop/fichiers.desktop
+install_desktop="$(app_desktop kuilinga-install)"
+if [ -f "${install_desktop}" ]; then
+    cp -f "${install_desktop}" /home/kuilinga/Desktop/
 fi
 
 chmod +x /home/kuilinga/Desktop/*.desktop 2>/dev/null || true

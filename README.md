@@ -26,11 +26,11 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 ### 2. Bureau, design & applications
 | Paquet | Version | Rôle |
 | :--- | :--- | :--- |
-| `kuilinga-kde-theme` | `2.2.0` | Thème KDE Plasma 6 **Emerald Dark**, polices Qt6 9 pt Regular (`Inter` / `Fira Code`), icônes bureau 32 px (`iconSize = 1`), panneau flottant 44 px, Splash QML, Plymouth, SDDM, Konsole, GTK 3/4 |
-| `kuilinga-wallpapers` | `2.0.0` | Collection officielle de fonds d'écran KuilingaOS (KPackages Plasma 6 vectoriels légers, séparés du thème pour rester modulaire) |
+| `kuilinga-kde-theme` | `2.3.0` | Thème KDE Plasma 6 **Emerald Dark Pro Glass**, thème SDDM QML sur-mesure `kuilinga` (verre dépoli, horloge fine, fond aléatoire), `kwinrc` blur/bordures fines, polices Qt6 9 pt Regular, dock flottant 42 px, Splash QML, Plymouth |
+| `kuilinga-wallpapers` | `2.1.0` | Collection officielle de fonds d'écran aléatoires (`/usr/share/wallpapers/kuilinga-collection`, utilisée par Plasma 6 + SDDM) + utilitaire `scripts/import-wallpapers.py` (conversion 4K WebP) |
 | `kuilinga-office` | `10.0.0` | Moteur bureautique souverain (repackaging SHA256 vérifié de la release officielle `ONLYOFFICE/DesktopEditors`, signé `[kuilinga]`, remplace Chaotic-AUR) |
 | `kuilinga-office-branding` | `2.0.3` | Lanceurs `kuilinga-{office,word,excel,powerpoint,pdf}` (XWayland + garde VM), logos SVG OnlyOffice, mode sombre/FR, MIME OpenDocument, `StartupWMClass` propre |
-| `kuilinga-control-center` | `2.2.0` | Centre de Contrôle **PyQt6 natif** (sans `qt6-webengine`), mises à jour système (`pacman -Syu`), logithèque + installation en 1 clic des méta-paquets métiers |
+| `kuilinga-control-center` | `2.2.1` | Centre de Contrôle **PyQt6 natif** (sans `qt6-webengine`), mises à jour système (`pacman -Syu`), cartes unies sans artefacts QSS, logithèque + 4 méta-paquets métiers |
 
 ### 3. Installation & session live
 | Paquet | Version | Rôle |

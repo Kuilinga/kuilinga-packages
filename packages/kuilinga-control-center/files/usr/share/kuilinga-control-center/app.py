@@ -27,14 +27,17 @@ import core
 
 STYLESHEET = """
 QMainWindow, QWidget {
-    background-color: #0b1014;
+    background-color: #090e13;
     color: #f3f4f6;
     font-family: "Inter", "Noto Sans", sans-serif;
     font-size: 13px;
 }
+QLabel {
+    background: transparent;
+}
 #sidebar {
-    background-color: #0f161b;
-    border-right: 1px solid #1d2a33;
+    background-color: #0d141a;
+    border-right: 1px solid #1b2832;
 }
 #brandTitle {
     font-size: 18px;
@@ -67,12 +70,12 @@ QListWidget#navList::item:selected {
     font-weight: 700;
 }
 QFrame.card {
-    background-color: #111820;
-    border: 1px solid #1d2a33;
-    border-radius: 12px;
+    background-color: #101820;
+    border: 1px solid #1e2d38;
+    border-radius: 14px;
 }
 QFrame.heroCard {
-    background-color: #0d221c;
+    background-color: #0c211b;
     border: 1px solid #10b981;
     border-radius: 14px;
 }
