@@ -14,20 +14,23 @@ Rectangle {
     property string accentSoft: (config && config.accentSecondary) ? config.accentSecondary : "#34d399"
     property string fontName: (config && config.fontFamily) ? config.fontFamily : "Inter"
     readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
-    property string selectedWallpaper: (config && config.fallbackBackground) ? ("file://" + config.fallbackBackground) : ""
+    readonly property bool useRandomWallpaper: config && (config.useRandomWallpaper === true || String(config.useRandomWallpaper).toLowerCase() === "true")
+    property string selectedWallpaper: (config && config.background && String(config.background).length > 0)
+                                       ? ("file://" + config.background)
+                                       : ((config && config.fallbackBackground) ? ("file://" + config.fallbackBackground) : "")
     property int currentUserIdx: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int currentSessionIdx: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     property string statusMessage: ""
     property bool hasError: false
 
-    // Sélection aléatoire d'un fond d'écran depuis /usr/share/wallpapers/kuilinga-collection
+    // Sélection aléatoire d'un fond d'écran depuis /usr/share/wallpapers/kuilinga-collection (si useRandomWallpaper=true)
     FolderListModel {
         id: wallModel
         folder: (config && config.wallpaperDir) ? ("file://" + config.wallpaperDir) : "file:///usr/share/wallpapers/kuilinga-collection"
         nameFilters: ["*.webp", "*.jpg", "*.jpeg", "*.png", "*.svg"]
         showDirs: false
         onCountChanged: {
-            if (count > 0) {
+            if (root.useRandomWallpaper && count > 0) {
                 var idx = Math.floor(Math.random() * count)
                 root.selectedWallpaper = wallModel.get(idx, "fileUrl")
             }
