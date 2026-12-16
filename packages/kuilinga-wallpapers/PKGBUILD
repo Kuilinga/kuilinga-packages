@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-wallpapers
-pkgver=2.1.0
+pkgver=2.1.1
 pkgrel=1
 pkgdesc='KuilingaOS official random wallpaper collection (Plasma 6 slideshow + SDDM Kuilinga Glass, lightweight SVG & WebP)'
 arch=('any')

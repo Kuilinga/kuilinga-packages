@@ -13,6 +13,7 @@ Rectangle {
     property string accent: (config && config.accentColor) ? config.accentColor : "#10b981"
     property string accentSoft: (config && config.accentSecondary) ? config.accentSecondary : "#34d399"
     property string fontName: (config && config.fontFamily) ? config.fontFamily : "Inter"
+    readonly property bool softwareRendering: GraphicsInfo.api === GraphicsInfo.Software
     property string selectedWallpaper: (config && config.fallbackBackground) ? ("file://" + config.fallbackBackground) : ""
     property int currentUserIdx: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int currentSessionIdx: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
@@ -33,38 +34,40 @@ Rectangle {
         }
     }
 
-    // Image de fond plein écran + flou verre dépoli façon Hyprlock
+    // Image de fond plein écran + flou verre dépoli façon Hyprlock (compatible GPU + rendu logiciel VM)
     Image {
         id: bgSource
         anchors.fill: parent
         source: root.selectedWallpaper
         fillMode: Image.PreserveAspectCrop
         smooth: true
-        visible: false
-        asynchronous: true
+        visible: root.softwareRendering
+        opacity: root.softwareRendering ? 0.65 : 1.0
+        asynchronous: false
     }
 
     MultiEffect {
         anchors.fill: bgSource
         source: bgSource
+        visible: !root.softwareRendering
         blurEnabled: true
         blurMax: 64
-        blur: 0.78
-        brightness: -0.18
-        saturation: 0.05
+        blur: 0.72
+        brightness: -0.06
+        saturation: 0.08
     }
 
     // Voile dégradé subtil pour garantir un contraste WCAG AA sur tout fond aléatoire
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#7004080c" }
-            GradientStop { position: 0.5; color: "#58060c11" }
-            GradientStop { position: 1.0; color: "#8804080c" }
+            GradientStop { position: 0.0; color: "#5204080c" }
+            GradientStop { position: 0.5; color: "#3d060c11" }
+            GradientStop { position: 1.0; color: "#6804080c" }
         }
     }
 
-    // Mise à jour de l'horloge toutes les secondes
+    // Mise à jour de l'horloge toutes les secondes (format français garanti)
     Timer {
         id: clockTimer
         interval: 1000
@@ -73,9 +76,10 @@ Rectangle {
         triggeredOnStart: true
         onTriggered: {
             var now = new Date()
-            timeLabel.text = Qt.formatTime(now, "HH:mm")
-            var day = Qt.formatDate(now, "dddd")
-            var rest = Qt.formatDate(now, "dd MMMM")
+            var fr = Qt.locale("fr_FR")
+            timeLabel.text = fr.toString(now, "HH:mm")
+            var day = fr.toString(now, "dddd")
+            var rest = fr.toString(now, "dd MMMM")
             dateLabel.text = day.charAt(0).toUpperCase() + day.slice(1) + "  ·  " + rest
         }
     }

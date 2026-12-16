@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
-pkgver=2.3.0
+pkgver=2.3.1
 pkgrel=1
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark Pro Glass theme, custom Hyprlock-style SDDM QML, KWin blur, floating dock, Splash & Plymouth'
 arch=('any')
