@@ -26,7 +26,13 @@ jobs:
 
       - name: Install tools
         run: |
-          pacman -Syu --noconfirm --needed bash python shellcheck git gnupg
+          pacman -Syu --noconfirm --needed bash python shellcheck git gnupg curl libarchive
+
+      - name: Cache upstream OnlyOffice deb
+        uses: actions/cache@v4
+        with:
+          path: packages/kuilinga-office/onlyoffice-desktopeditors-*.deb
+          key: kuilinga-office-${{ hashFiles('packages/kuilinga-office/PKGBUILD') }}
 
       - name: Quality gate
         run: |
@@ -37,13 +43,14 @@ jobs:
         env:
           GPG_PRIVATE_KEY: ${{ secrets.KUILINGA_GPG_PRIVATE_KEY }}
           GPG_KEY_ID: ${{ secrets.KUILINGA_GPG_KEY_ID }}
+          BUILD_OFFICE: "1"
         run: |
           useradd -m builder
           chown -R builder:builder "${GITHUB_WORKSPACE}"
           if [[ -n "${GPG_PRIVATE_KEY:-}" && -n "${GPG_KEY_ID:-}" ]]; then
             printf '%s\n' "${GPG_PRIVATE_KEY}" | su - builder -c "gpg --batch --import"
           fi
-          su - builder -c "cd '${GITHUB_WORKSPACE}' && GPG_KEY_ID='${GPG_KEY_ID:-}' ./scripts/build-all.sh"
+          su - builder -c "cd '${GITHUB_WORKSPACE}' && BUILD_OFFICE='${BUILD_OFFICE}' GPG_KEY_ID='${GPG_KEY_ID:-}' ./scripts/build-all.sh"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -14,7 +14,7 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 
 ---
 
-## Catalogue des 13 paquets
+## Catalogue des 14 paquets
 
 ### 1. Socle & sécurité
 | Paquet | Version | Rôle |
@@ -28,7 +28,8 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 | :--- | :--- | :--- |
 | `kuilinga-kde-theme` | `2.2.0` | Thème KDE Plasma 6 **Emerald Dark**, polices Qt6 9 pt Regular (`Inter` / `Fira Code`), icônes bureau 32 px (`iconSize = 1`), panneau flottant 44 px, Splash QML, Plymouth, SDDM, Konsole, GTK 3/4 |
 | `kuilinga-wallpapers` | `2.0.0` | Collection officielle de fonds d'écran KuilingaOS (KPackages Plasma 6 vectoriels légers, séparés du thème pour rester modulaire) |
-| `kuilinga-office-branding` | `2.0.2` | Lanceurs `kuilinga-{office,word,excel,powerpoint,pdf}` (XWayland + garde VM), logos SVG OnlyOffice, mode sombre/FR, MIME OpenDocument, `StartupWMClass` propre |
+| `kuilinga-office` | `10.0.0` | Moteur bureautique souverain (repackaging SHA256 vérifié de la release officielle `ONLYOFFICE/DesktopEditors`, signé `[kuilinga]`, remplace Chaotic-AUR) |
+| `kuilinga-office-branding` | `2.0.3` | Lanceurs `kuilinga-{office,word,excel,powerpoint,pdf}` (XWayland + garde VM), logos SVG OnlyOffice, mode sombre/FR, MIME OpenDocument, `StartupWMClass` propre |
 | `kuilinga-control-center` | `2.2.0` | Centre de Contrôle **PyQt6 natif** (sans `qt6-webengine`), mises à jour système (`pacman -Syu`), logithèque + installation en 1 clic des méta-paquets métiers |
 
 ### 3. Installation & session live
@@ -59,13 +60,16 @@ Paquets légers (`arch=('any')`, dépendances uniquement, inspirés des profils 
 ## Commandes locales (Arch Linux)
 
 ```bash
-./scripts/quality-gate.sh   # Syntaxe PKGBUILD, FHS, tests Python, ShellCheck, sécurité/UX
-./scripts/build-all.sh      # Compile les 13 paquets dans repo/x86_64/ + kuilinga.db.tar.zst
+./scripts/quality-gate.sh              # Syntaxe PKGBUILD, FHS, tests Python, ShellCheck, sécurité/UX
+./scripts/build-all.sh                 # Compile les 13 paquets rapides dans repo/x86_64/
+BUILD_OFFICE=1 ./scripts/build-all.sh  # Compile les 14 paquets dont kuilinga-office (~350 Mo)
 ```
 
 ## Publication automatique (GitHub Actions + GitHub Pages)
 
 À chaque push sur `main` ou tag `v*`, `.github/workflows/publish-repo.yml` :
 1. Exécute `./scripts/quality-gate.sh` dans `archlinux:base-devel`.
-2. Compile et signe les 13 paquets + `kuilinga.db.tar.zst` avec les secrets `KUILINGA_GPG_PRIVATE_KEY` et `KUILINGA_GPG_KEY_ID`.
+2. Compile et signe les **14 paquets** (dont `kuilinga-office` avec cache GitHub Actions du `.deb` amont) + `kuilinga.db.tar.zst` avec les secrets `KUILINGA_GPG_PRIVATE_KEY` et `KUILINGA_GPG_KEY_ID`.
 3. Déploie le dépôt signé sur `https://kuilinga.github.io/kuilinga-packages/$arch`.
+
+Le workflow hebdomadaire `.github/workflows/check-office-update.yml` vérifie chaque lundi la dernière release officielle `ONLYOFFICE/DesktopEditors`.

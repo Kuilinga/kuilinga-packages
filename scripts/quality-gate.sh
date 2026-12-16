@@ -92,6 +92,12 @@ if grep -q 'abi <abi/3.0>,' packages/kuilinga-apparmor-profiles/files/etc/apparm
 else
   bad "profils AppArmor incomplets"
 fi
+if grep -qE "^sha256sums=\('[0-9a-f]{64}'\)$" packages/kuilinga-office/PKGBUILD \
+   && grep -q "onlyoffice-bin=" packages/kuilinga-office/PKGBUILD; then
+  ok "kuilinga-office SHA256 épinglé (64 hex) + provides onlyoffice-bin"
+else
+  bad "kuilinga-office PKGBUILD sans SHA256 valide ou provides manquant"
+fi
 
 echo "[3/4] ShellCheck"
 if command -v shellcheck >/dev/null 2>&1; then

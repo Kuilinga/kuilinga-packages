@@ -5,6 +5,7 @@ repo/
 packages/*/pkg/
 packages/*/src/
 packages/*/*.pkg.tar.*
+*.deb
 __pycache__/
 *.pyc
 .pytest_cache/

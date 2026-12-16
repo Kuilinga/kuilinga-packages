@@ -1,0 +1,25 @@
+name: Check Upstream OnlyOffice Updates
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # Chaque lundi à 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Compare kuilinga-office pkgver with upstream
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check latest ONLYOFFICE DesktopEditors release
+        run: |
+          current="$(sed -n 's/^pkgver=//p' packages/kuilinga-office/PKGBUILD | head -n1)"
+          latest="$(curl -fsSL https://api.github.com/repos/ONLYOFFICE/DesktopEditors/releases/latest \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"].lstrip("v"))')"
+          echo "kuilinga-office actuel : ${current}"
+          echo "ONLYOFFICE amont       : ${latest}"
+          if [[ "${current}" != "${latest}" ]]; then
+            echo "::warning::Nouvelle version ONLYOFFICE disponible : ${latest} (actuelle : ${current}). Mettre à jour packages/kuilinga-office/PKGBUILD (pkgver + sha256sums)."
+          else
+            echo "kuilinga-office est à jour (${current})."
+          fi

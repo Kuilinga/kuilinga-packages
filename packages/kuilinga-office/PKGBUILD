@@ -1,0 +1,98 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+# Repackaging souverain d'ONLYOFFICE DesktopEditors officiel (GitHub Releases)
+# avec vérification SHA256 et signature GPG [kuilinga] — fin de la dépendance à Chaotic-AUR.
+pkgname=kuilinga-office
+pkgver=10.0.0
+pkgrel=1
+pkgdesc='Kuilinga Office engine (repackaged official ONLYOFFICE DesktopEditors, signed by [kuilinga])'
+arch=('x86_64')
+url='https://www.onlyoffice.com/'
+license=('AGPL-3.0-only')
+depends=(
+  'alsa-lib'
+  'at-spi2-core'
+  'cairo'
+  'curl'
+  'dbus'
+  'desktop-file-utils'
+  'expat'
+  'fontconfig'
+  'freetype2'
+  'glib2'
+  'glibc'
+  'gtk3'
+  'gstreamer'
+  'gst-plugins-base-libs'
+  'gst-plugins-ugly'
+  'hicolor-icon-theme'
+  'libcups'
+  'libdrm'
+  'libgl'
+  'libnotify'
+  'libpulse'
+  'libx11'
+  'libxcomposite'
+  'libxdamage'
+  'libxcb'
+  'libxext'
+  'libxfixes'
+  'libxi'
+  'libxkbcommon'
+  'libxrandr'
+  'libxss'
+  'mesa'
+  'nss'
+  'nspr'
+  'pango'
+  'sh'
+  'ttf-carlito'
+  'ttf-dejavu'
+  'ttf-liberation'
+)
+optdepends=(
+  'gst-libav: lecture des vidéos intégrées dans les présentations'
+  'gst-plugins-good: lecture des médias intégrés'
+  'kuilinga-office-branding: lanceurs et branding Kuilinga Word/Excel/PowerPoint/PDF'
+)
+provides=("onlyoffice=${pkgver}" "onlyoffice-bin=${pkgver}")
+conflicts=('onlyoffice' 'onlyoffice-bin')
+replaces=('onlyoffice-bin')
+options=('!strip' '!debug')
+source=("onlyoffice-desktopeditors-${pkgver}-amd64.deb::https://github.com/ONLYOFFICE/DesktopEditors/releases/download/v${pkgver}/onlyoffice-desktopeditors_amd64.deb")
+noextract=("onlyoffice-desktopeditors-${pkgver}-amd64.deb")
+sha256sums=('2190edb4022a2ac2f6eee0f78815520f0e4ece1e8a1097c645a6f9b225c8b59c')
+
+prepare() {
+  mkdir -p "${srcdir}/extracted"
+  bsdtar -xf "${srcdir}/onlyoffice-desktopeditors-${pkgver}-amd64.deb" -C "${srcdir}/extracted"
+}
+
+package() {
+  local data_tar
+  data_tar="$(find "${srcdir}/extracted" -maxdepth 1 -name 'data.tar.*' | head -n1)"
+  if [[ -z "${data_tar}" ]]; then
+    echo "Erreur: archive data.tar.* introuvable dans le .deb OnlyOffice" >&2
+    return 1
+  fi
+
+  bsdtar -xf "${data_tar}" -C "${pkgdir}"
+
+  # Licences AGPL-3.0 + tiers au chemin standard Arch FHS
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+  for lic in LICENSE.txt 3DPARTYLICENSE.txt LICENSE 3DPARTYLICENSE; do
+    if [[ -f "${pkgdir}/opt/onlyoffice/desktopeditors/${lic}" ]]; then
+      install -Dm644 "${pkgdir}/opt/onlyoffice/desktopeditors/${lic}" \
+                     "${pkgdir}/usr/share/licenses/${pkgname}/${lic%.txt}"
+    fi
+  done
+  if [[ -f "${pkgdir}/usr/share/doc/onlyoffice-desktopeditors/copyright" ]]; then
+    install -Dm644 "${pkgdir}/usr/share/doc/onlyoffice-desktopeditors/copyright" \
+                   "${pkgdir}/usr/share/licenses/${pkgname}/copyright"
+  fi
+
+  # Retirer le lanceur en double amont (kuilinga-office-branding fournit les 5 lanceurs propres)
+  rm -f "${pkgdir}/usr/share/applications/onlyoffice-desktopeditors.desktop"
+
+  # Permissions propres FHS
+  chmod -R u+rwX,go+rX,go-w "${pkgdir}"
+}

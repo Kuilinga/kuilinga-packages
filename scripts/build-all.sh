@@ -4,10 +4,12 @@
 # Variables optionnelles :
 #   REPO_DIR=...      dossier de sortie du dépôt (défaut : repo/x86_64)
 #   GPG_KEY_ID=...    empreinte GPG pour signer les paquets et la base .db
+#   BUILD_OFFICE=1    inclut kuilinga-office (~350 Mo, télécharge le .deb officiel OnlyOffice)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_DIR="${REPO_DIR:-${ROOT_DIR}/repo/x86_64}"
+BUILD_OFFICE="${BUILD_OFFICE:-0}"
 PACKAGES=(
   # Socle & sécurité
   kuilinga-keyring
@@ -27,6 +29,9 @@ PACKAGES=(
   kuilinga-meta-dev
   kuilinga-meta-multimedia
 )
+if [[ "${BUILD_OFFICE}" == "1" ]]; then
+  PACKAGES+=(kuilinga-office)
+fi
 
 mkdir -p "${REPO_DIR}"
 rm -f "${REPO_DIR}"/*.pkg.tar.zst "${REPO_DIR}"/*.pkg.tar.zst.sig \
@@ -85,7 +90,7 @@ Server = https://kuilinga.github.io/kuilinga-packages/$arch</pre>
   <h2>Paquets disponibles</h2>
   <ul>
     <li><strong>Socle &amp; sécurité</strong> : <code>kuilinga-keyring</code>, <code>kuilinga-base</code>, <code>kuilinga-apparmor-profiles</code></li>
-    <li><strong>Bureau &amp; applications</strong> : <code>kuilinga-kde-theme</code>, <code>kuilinga-wallpapers</code>, <code>kuilinga-office-branding</code>, <code>kuilinga-control-center</code></li>
+    <li><strong>Bureau &amp; applications</strong> : <code>kuilinga-kde-theme</code>, <code>kuilinga-wallpapers</code>, <code>kuilinga-office</code>, <code>kuilinga-office-branding</code>, <code>kuilinga-control-center</code></li>
     <li><strong>Installation &amp; live</strong> : <code>kuilinga-installer</code>, <code>kuilinga-live</code></li>
     <li><strong>Méta-paquets métiers</strong> : <code>kuilinga-meta-office</code>, <code>kuilinga-meta-admin</code>, <code>kuilinga-meta-dev</code>, <code>kuilinga-meta-multimedia</code></li>
   </ul>
