@@ -37,7 +37,7 @@ tasks.writeConfig("fill", false)
 tasks.writeConfig("launchers", [
     "preferred://browser",
     "preferred://filemanager",
-    "applications:kuilinga-office.desktop",
+    "applications:kuilinga-write.desktop",
     "applications:kuilinga-control-center.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:systemsettings.desktop"

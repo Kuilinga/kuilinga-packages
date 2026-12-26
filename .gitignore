@@ -6,6 +6,7 @@ packages/*/pkg/
 packages/*/src/
 packages/*/*.pkg.tar.*
 *.deb
+*.tar.gz
 __pycache__/
 *.pyc
 .pytest_cache/

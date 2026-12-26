@@ -1,0 +1,46 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-kequa
+pkgver=0.20.0
+pkgrel=1
+_release_tag=koffice-v0.21.0
+pkgdesc='Kuilinga Equa — native Rust spreadsheet editor (Kuilinga Office)'
+arch=('x86_64')
+url='https://github.com/Kuilinga/koffice-releases'
+license=('MIT' 'Apache-2.0')
+depends=(
+  'glibc'
+  'gcc-libs'
+  'fontconfig'
+  'freetype2'
+  'gtk3'
+  'libxkbcommon'
+  'wayland'
+  'libx11'
+  'libxcursor'
+  'libxrandr'
+  'libxi'
+  'mesa'
+)
+optdepends=(
+  'vulkan-swrast: rendu logiciel Vulkan en VM sans GPU 3D'
+  'kuilinga-office-branding: lanceurs bureau, icônes et associations MIME'
+)
+options=('!strip' '!debug')
+source=("kequa-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kequa-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('9e790d31bda5d71982bd8aec9a3ed5699dee2ed9dfdec150a46f23b3dcc800b3')
+
+package() {
+  local src="${srcdir}/kequa-${pkgver}"
+
+  install -Dm755 "${src}/bin/kequa" "${pkgdir}/usr/lib/kuilinga-office/kequa"
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -sf /usr/lib/kuilinga-office/kequa "${pkgdir}/usr/bin/kuilinga-equa"
+  ln -sf /usr/lib/kuilinga-office/kequa "${pkgdir}/usr/bin/kuilinga-excel"
+
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+  for lic in LICENSE-APACHE LICENSE-MIT ATTRIBUTION.md; do
+    if [[ -f "${src}/licenses/${lic}" ]]; then
+      install -Dm644 "${src}/licenses/${lic}" "${pkgdir}/usr/share/licenses/${pkgname}/${lic}"
+    fi
+  done
+}

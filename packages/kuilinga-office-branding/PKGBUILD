@@ -1,33 +1,28 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-office-branding
-pkgver=2.1.0
+pkgver=3.0.0
 pkgrel=1
-pkgdesc='Kuilinga Office launchers, Wayland/VM fixes, OnlyOffice 10.0 branding, dark defaults and OpenDocument MIME'
+pkgdesc='Kuilinga Office desktop launchers, SVG icons, templates and MIME associations (Write, Equa, Prez, Okular, Kate)'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
-depends=('onlyoffice-bin' 'xorg-xwayland')
+depends=('kuilinga-kwrite' 'kuilinga-kequa' 'kuilinga-kprez' 'okular')
 
 package() {
   local s="${startdir}/files"
-  local b
 
-  install -Dm644 "${s}/usr/lib/kuilinga/office-launch.sh" "${pkgdir}/usr/lib/kuilinga/office-launch.sh"
-  install -Dm755 "${s}/usr/lib/kuilinga/apply-office-branding.sh" "${pkgdir}/usr/lib/kuilinga/apply-office-branding.sh"
-  install -Dm644 "${s}/usr/share/libalpm/hooks/90-kuilinga-office-branding.hook" \
-                 "${pkgdir}/usr/share/libalpm/hooks/90-kuilinga-office-branding.hook"
+  install -Dm755 "${s}/usr/bin/kuilinga-office" "${pkgdir}/usr/bin/kuilinga-office"
 
-  for b in kuilinga-office kuilinga-word kuilinga-excel kuilinga-powerpoint kuilinga-pdf; do
-    install -Dm755 "${s}/usr/bin/${b}" "${pkgdir}/usr/bin/${b}"
-    install -Dm644 "${s}/usr/share/applications/${b}.desktop" "${pkgdir}/usr/share/applications/${b}.desktop"
-    install -Dm644 "${s}/usr/share/icons/hicolor/scalable/apps/${b}.svg" \
-                   "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${b}.svg"
+  for app in kuilinga-write kuilinga-equa kuilinga-prez; do
+    install -Dm644 "${s}/usr/share/applications/${app}.desktop" \
+                   "${pkgdir}/usr/share/applications/${app}.desktop"
   done
 
-  install -dm755 "${pkgdir}/usr/share/kuilinga/branding"
-  cp -a "${s}/usr/share/kuilinga/branding/onlyoffice" "${pkgdir}/usr/share/kuilinga/branding/"
+  for ico in kuilinga-office kuilinga-word kuilinga-excel kuilinga-powerpoint; do
+    install -Dm644 "${s}/usr/share/icons/hicolor/scalable/apps/${ico}.svg" \
+                   "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${ico}.svg"
+  done
 
-  install -Dm644 "${s}/etc/skel/.config/onlyoffice/DesktopEditors.conf" "${pkgdir}/etc/skel/.config/onlyoffice/DesktopEditors.conf"
   install -Dm644 "${s}/etc/skel/.config/mimeapps.list" "${pkgdir}/etc/skel/.config/mimeapps.list"
 
   install -dm755 "${pkgdir}/usr/share/pixmaps" "${pkgdir}/usr/share/templates/.source"

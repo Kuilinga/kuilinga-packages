@@ -28,11 +28,14 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed bash python shellcheck git gnupg curl libarchive
 
-      - name: Cache upstream OnlyOffice deb
+      - name: Cache KOffice Linux release tarballs
         uses: actions/cache@v4
         with:
-          path: packages/kuilinga-office/onlyoffice-desktopeditors-*.deb
-          key: kuilinga-office-${{ hashFiles('packages/kuilinga-office/PKGBUILD') }}
+          path: |
+            packages/kuilinga-kwrite/kwrite-*-linux-x86_64.tar.gz
+            packages/kuilinga-kequa/kequa-*-linux-x86_64.tar.gz
+            packages/kuilinga-kprez/kprez-*-linux-x86_64.tar.gz
+          key: koffice-linux-${{ hashFiles('packages/kuilinga-kwrite/PKGBUILD', 'packages/kuilinga-kequa/PKGBUILD', 'packages/kuilinga-kprez/PKGBUILD') }}
 
       - name: Quality gate
         run: |

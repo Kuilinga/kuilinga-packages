@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-apparmor-profiles
-pkgver=2.0.0
+pkgver=3.0.0
 pkgrel=1
 pkgdesc='KuilingaOS dedicated AppArmor MAC profiles for desktop applications (complain-mode safe defaults)'
 arch=('any')

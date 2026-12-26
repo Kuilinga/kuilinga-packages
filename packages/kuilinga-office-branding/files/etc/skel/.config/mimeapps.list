@@ -1,19 +1,29 @@
 [Default Applications]
+# Navigateur Web
 text/html=firefox.desktop
 x-scheme-handler/http=firefox.desktop
 x-scheme-handler/https=firefox.desktop
-x-scheme-handler/about=firefox.desktop
-x-scheme-handler/unknown=firefox.desktop
-text/plain=org.kde.kwrite.desktop
-application/msword=kuilinga-word.desktop
-application/vnd.openxmlformats-officedocument.wordprocessingml.document=kuilinga-word.desktop
-application/vnd.oasis.opendocument.text=kuilinga-word.desktop
-application/rtf=kuilinga-word.desktop
-application/vnd.ms-excel=kuilinga-excel.desktop
-application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=kuilinga-excel.desktop
-application/vnd.oasis.opendocument.spreadsheet=kuilinga-excel.desktop
-text/csv=kuilinga-excel.desktop
-application/vnd.ms-powerpoint=kuilinga-powerpoint.desktop
-application/vnd.openxmlformats-officedocument.presentationml.presentation=kuilinga-powerpoint.desktop
-application/vnd.oasis.opendocument.presentation=kuilinga-powerpoint.desktop
-application/pdf=kuilinga-pdf.desktop
+
+# Éditeur de texte brut / code (KDE Kate — zéro conflit avec Kuilinga Write)
+text/plain=org.kde.kate.desktop
+
+# Suite bureautique native Kuilinga Office (Write / Equa / Prez)
+application/msword=kuilinga-write.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=kuilinga-write.desktop
+application/vnd.ms-word.document.macroEnabled.12=kuilinga-write.desktop
+application/vnd.oasis.opendocument.text=kuilinga-write.desktop
+application/rtf=kuilinga-write.desktop
+text/rtf=kuilinga-write.desktop
+
+application/vnd.ms-excel=kuilinga-equa.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=kuilinga-equa.desktop
+application/vnd.ms-excel.sheet.macroEnabled.12=kuilinga-equa.desktop
+application/vnd.oasis.opendocument.spreadsheet=kuilinga-equa.desktop
+text/csv=kuilinga-equa.desktop
+
+application/vnd.ms-powerpoint=kuilinga-prez.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=kuilinga-prez.desktop
+application/vnd.oasis.opendocument.presentation=kuilinga-prez.desktop
+
+# Lecteur PDF natif KDE
+application/pdf=org.kde.okular.desktop

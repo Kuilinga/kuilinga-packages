@@ -1,16 +1,18 @@
 [Desktop Entry]
-Name=Kuilinga PowerPoint
+Name=Kuilinga Prez
 GenericName=Présentation
-Comment=Créez des présentations dynamiques avec Kuilinga PowerPoint (Similaire à PowerPoint)
-Exec=kuilinga-powerpoint %U
+Comment=Créez vos présentations dynamiques avec Kuilinga Prez
+Exec=kuilinga-prez %F
+TryExec=kuilinga-prez
 Icon=kuilinga-powerpoint
 Terminal=false
 Type=Application
-Categories=Office;Presentation;Utility;
+Categories=Office;Presentation;
 StartupNotify=true
+StartupWMClass=ai.storyteller.deckcraft
 MimeType=application/vnd.ms-powerpoint;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.oasis.opendocument.presentation;
 Actions=NewWindow;
 
 [Desktop Action NewWindow]
 Name=Nouvelle présentation
-Exec=kuilinga-powerpoint
+Exec=kuilinga-prez

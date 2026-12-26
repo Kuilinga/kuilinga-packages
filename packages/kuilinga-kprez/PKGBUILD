@@ -1,0 +1,45 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-kprez
+pkgver=0.20.0
+pkgrel=1
+_release_tag=koffice-v0.21.0
+pkgdesc='Kuilinga Prez — native Rust presentation editor (Kuilinga Office)'
+arch=('x86_64')
+url='https://github.com/Kuilinga/koffice-releases'
+license=('MIT' 'Apache-2.0')
+depends=(
+  'glibc'
+  'gcc-libs'
+  'alsa-lib'
+  'fontconfig'
+  'freetype2'
+  'libxkbcommon'
+  'wayland'
+  'libx11'
+  'libxrandr'
+  'libxi'
+  'mesa'
+)
+optdepends=(
+  'vulkan-swrast: rendu logiciel Vulkan en VM sans GPU 3D'
+  'kuilinga-office-branding: lanceurs bureau, icônes et associations MIME'
+)
+options=('!strip' '!debug')
+source=("kprez-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kprez-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('3da6037b0d06ed585883b387679522cb65cd97932361209fbe03eff6c531ce5a')
+
+package() {
+  local src="${srcdir}/kprez-${pkgver}"
+
+  install -Dm755 "${src}/bin/kprez" "${pkgdir}/usr/lib/kuilinga-office/kprez"
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -sf /usr/lib/kuilinga-office/kprez "${pkgdir}/usr/bin/kuilinga-prez"
+  ln -sf /usr/lib/kuilinga-office/kprez "${pkgdir}/usr/bin/kuilinga-powerpoint"
+
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+  for lic in LICENSE-APACHE LICENSE-MIT ATTRIBUTION.md; do
+    if [[ -f "${src}/licenses/${lic}" ]]; then
+      install -Dm644 "${src}/licenses/${lic}" "${pkgdir}/usr/share/licenses/${pkgname}/${lic}"
+    fi
+  done
+}

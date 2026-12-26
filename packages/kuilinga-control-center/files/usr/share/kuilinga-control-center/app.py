@@ -260,9 +260,9 @@ class ControlCenterWindow(QMainWindow):
         grid.setSpacing(14)
         c1, _ = make_card(
             "Kuilinga Office",
-            "Suite bureautique complète (Word, Excel, PowerPoint, PDF) en mode sombre et hors-ligne.",
-            "Ouvrir Kuilinga Word",
-            lambda: core.safe_launch(["kuilinga-word"], "Kuilinga Word"),
+            "Suite bureautique native Rust (Kuilinga Write avec K.AI hors-ligne, Equa, Prez et Okular PDF).",
+            "Ouvrir Kuilinga Write",
+            lambda: core.safe_launch(["kuilinga-write"], "Kuilinga Write"),
         )
         c2, _ = make_card(
             "Navigateur Firefox",

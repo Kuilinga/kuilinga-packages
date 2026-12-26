@@ -1,12 +1,13 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-meta-office
-pkgver=2.0.0
+pkgver=3.0.0
 pkgrel=1
-pkgdesc='KuilingaOS meta-package: full office suite, printing (CUPS), scanning (SANE) and French spellcheck'
+pkgdesc='KuilingaOS meta-package: full native Kuilinga Office suite, printing (CUPS), scanning (SANE) and French spellcheck'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
 license=('GPL-3.0-or-later')
 depends=(
+  'kuilinga-office'
   'kuilinga-office-branding'
   'okular'
   'cups'

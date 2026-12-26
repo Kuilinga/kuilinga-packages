@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Kuilinga Write
+GenericName=Traitement de texte
+Comment=Rédigez et mettez en forme vos documents avec Kuilinga Write (K.AI hors-ligne)
+Exec=kuilinga-write %F
+TryExec=kuilinga-write
+Icon=kuilinga-word
+Terminal=false
+Type=Application
+Categories=Office;WordProcessor;
+StartupNotify=true
+StartupWMClass=ai.storyteller.wordcraft
+MimeType=application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=Nouveau document
+Exec=kuilinga-write

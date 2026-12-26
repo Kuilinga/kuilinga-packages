@@ -1,0 +1,46 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-kwrite
+pkgver=0.21.1
+pkgrel=1
+_release_tag=koffice-v0.21.0
+pkgdesc='Kuilinga Write — native Rust word processor with K.AI offline assistant (Kuilinga Office)'
+arch=('x86_64')
+url='https://github.com/Kuilinga/koffice-releases'
+license=('MIT' 'Apache-2.0')
+depends=(
+  'glibc'
+  'gcc-libs'
+  'fontconfig'
+  'freetype2'
+  'gtk3'
+  'libxkbcommon'
+  'wayland'
+  'libx11'
+  'libxcursor'
+  'libxrandr'
+  'libxi'
+  'mesa'
+)
+optdepends=(
+  'vulkan-swrast: rendu logiciel Vulkan en VM sans GPU 3D'
+  'kuilinga-office-branding: lanceurs bureau, icônes et associations MIME'
+)
+options=('!strip' '!debug')
+source=("kwrite-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kwrite-${pkgver}-linux-x86_64.tar.gz")
+sha256sums=('cae62222c8ad92d6216504846d3e1abb19907fdb982851b0bee6b08e1f201435')
+
+package() {
+  local src="${srcdir}/kwrite-${pkgver}"
+
+  install -Dm755 "${src}/bin/kwrite" "${pkgdir}/usr/lib/kuilinga-office/kwrite"
+  install -dm755 "${pkgdir}/usr/bin"
+  ln -sf /usr/lib/kuilinga-office/kwrite "${pkgdir}/usr/bin/kuilinga-write"
+  ln -sf /usr/lib/kuilinga-office/kwrite "${pkgdir}/usr/bin/kuilinga-word"
+
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+  for lic in LICENSE-APACHE LICENSE-MIT ATTRIBUTION.md; do
+    if [[ -f "${src}/licenses/${lic}" ]]; then
+      install -Dm644 "${src}/licenses/${lic}" "${pkgdir}/usr/share/licenses/${pkgname}/${lic}"
+    fi
+  done
+}

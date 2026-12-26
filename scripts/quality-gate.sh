@@ -20,6 +20,9 @@ for pb in packages/*/PKGBUILD; do
   else
     ok "FHS propre : ${pb}"
   fi
+  if grep -q '/usr/bin/kwrite' "${pb}"; then
+    bad "${pb} installe /usr/bin/kwrite (conflit avec [extra]/kwrite)"
+  fi
 done
 
 echo "[2/4] Syntaxe scripts, tests & garde-fous sécurité/UX"
@@ -33,9 +36,7 @@ SH_SCRIPTS=(
   packages/kuilinga-base/files/usr/lib/kuilinga/update-done
   packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-overrides
   packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-branding.sh
-  packages/kuilinga-office-branding/files/usr/lib/kuilinga/office-launch.sh
-  packages/kuilinga-office-branding/files/usr/lib/kuilinga/apply-office-branding.sh
-  packages/kuilinga-office-branding/files/usr/bin/kuilinga-*
+  packages/kuilinga-office-branding/files/usr/bin/kuilinga-office
   packages/kuilinga-installer/files/usr/bin/kuilinga-install
   packages/kuilinga-installer/files/usr/lib/kuilinga/install-lib.sh
   packages/kuilinga-live/files/usr/bin/kuilinga-init
@@ -101,24 +102,41 @@ if grep -qx 'font=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1' packages/kuilinga-kde-
 else
   bad "kdeglobals format de police Qt6 invalide"
 fi
-wm_count="$(grep -rl '^StartupWMClass=DesktopEditors$' packages/kuilinga-office-branding/files/usr/share/applications/ | wc -l)"
-if [[ "${wm_count}" == "1" ]] \
-   && grep -qx 'StartupWMClass=DesktopEditors' packages/kuilinga-office-branding/files/usr/share/applications/kuilinga-office.desktop; then
-  ok "StartupWMClass=DesktopEditors unique sur kuilinga-office.desktop"
+if [[ -f packages/kuilinga-office-branding/files/usr/share/applications/kuilinga-write.desktop ]] \
+   && [[ -f packages/kuilinga-office-branding/files/usr/share/applications/kuilinga-equa.desktop ]] \
+   && [[ -f packages/kuilinga-office-branding/files/usr/share/applications/kuilinga-prez.desktop ]] \
+   && grep -q 'application/pdf=org.kde.okular.desktop' packages/kuilinga-office-branding/files/etc/skel/.config/mimeapps.list \
+   && grep -q 'text/plain=org.kde.kate.desktop' packages/kuilinga-office-branding/files/etc/skel/.config/mimeapps.list \
+   && ! grep -q 'onlyoffice' packages/kuilinga-office-branding/PKGBUILD; then
+  ok "kuilinga-office-branding natif KOffice (Write/Equa/Prez + Okular + Kate, zéro OnlyOffice)"
 else
-  bad "StartupWMClass=DesktopEditors dupliqué (${wm_count} fichiers)"
+  bad "kuilinga-office-branding incomplet ou contient encore OnlyOffice"
 fi
 if grep -q 'abi <abi/3.0>,' packages/kuilinga-apparmor-profiles/files/etc/apparmor.d/kuilinga-control-center \
-   && grep -q 'abi <abi/3.0>,' packages/kuilinga-apparmor-profiles/files/etc/apparmor.d/kuilinga-office; then
-  ok "profils AppArmor (ABI 3.0, complain mode)"
+   && grep -q 'abi <abi/3.0>,' packages/kuilinga-apparmor-profiles/files/etc/apparmor.d/kuilinga-office \
+   && grep -q '/usr/lib/kuilinga-office/' packages/kuilinga-apparmor-profiles/files/etc/apparmor.d/kuilinga-office; then
+  ok "profils AppArmor (ABI 3.0, complain mode, /usr/lib/kuilinga-office/)"
 else
   bad "profils AppArmor incomplets"
 fi
-if grep -qE "^sha256sums=\('[0-9a-f]{64}'\)$" packages/kuilinga-office/PKGBUILD \
-   && grep -q "onlyoffice-bin=" packages/kuilinga-office/PKGBUILD; then
-  ok "kuilinga-office SHA256 épinglé (64 hex) + provides onlyoffice-bin"
+koffice_ok=1
+for app in kwrite kequa kprez; do
+  pb="packages/kuilinga-${app}/PKGBUILD"
+  if [[ ! -f "${pb}" ]] \
+     || ! grep -qE "^sha256sums=\('[0-9a-f]{64}'\)$" "${pb}" \
+     || ! grep -q 'github.com/Kuilinga/koffice-releases/releases/download/' "${pb}"; then
+    koffice_ok=0
+  fi
+done
+if (( koffice_ok == 1 )) \
+   && grep -q '^epoch=1$' packages/kuilinga-office/PKGBUILD \
+   && grep -q "'kuilinga-kwrite'" packages/kuilinga-office/PKGBUILD \
+   && grep -q "'kuilinga-kequa'" packages/kuilinga-office/PKGBUILD \
+   && grep -q "'kuilinga-kprez'" packages/kuilinga-office/PKGBUILD \
+   && grep -q "'okular'" packages/kuilinga-office/PKGBUILD; then
+  ok "suite souveraine KOffice (kuilinga-kwrite/kequa/kprez SHA256 + méta-paquet kuilinga-office epoch=1)"
 else
-  bad "kuilinga-office PKGBUILD sans SHA256 valide ou provides manquant"
+  bad "paquets KOffice Rust incomplets ou kuilinga-office non migré"
 fi
 if [[ -f packages/kuilinga-kde-theme/files/usr/share/sddm/themes/kuilinga/Main.qml ]] \
    && [[ -f packages/kuilinga-kde-theme/files/etc/xdg/kwinrc ]] \

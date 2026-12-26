@@ -1,22 +1,22 @@
-# KuilingaOS — Profil AppArmor pour Kuilinga Office (OnlyOffice DesktopEditors)
-# Mode complain par défaut (audit non bloquant ; passer en enforce via : sudo aa-enforce kuilinga-office)
+# KuilingaOS — Profil AppArmor pour la suite bureautique native Rust Kuilinga Office
+# Mode complain par défaut (journalise sans bloquer) — activable en enforce via aa-enforce.
 abi <abi/3.0>,
 
 include <tunables/global>
 
-profile kuilinga-office /opt/onlyoffice/desktopeditors/DesktopEditors flags=(complain) {
+profile kuilinga-office /usr/lib/kuilinga-office/{kwrite,kequa,kprez} flags=(complain) {
   include <abstractions/base>
   include <abstractions/fonts>
   include <abstractions/freedesktop.org>
   include <abstractions/audio>
-  include <abstractions/X>
   include <abstractions/wayland>
+  include <abstractions/X>
   include <abstractions/dbus-session-strict>
   include <abstractions/nameservice>
 
-  /opt/onlyoffice/** mr,
-  /opt/onlyoffice/desktopeditors/** ix,
+  /usr/lib/kuilinga-office/** mr,
   /usr/share/kuilinga/** r,
+  /dev/dri/** rw,
 
   # Documents utilisateur uniquement
   owner @{HOME}/** rw,

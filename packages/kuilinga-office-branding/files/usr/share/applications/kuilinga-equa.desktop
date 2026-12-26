@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Kuilinga Equa
+GenericName=Tableur
+Comment=Créez et analysez vos feuilles de calcul avec Kuilinga Equa
+Exec=kuilinga-equa %F
+TryExec=kuilinga-equa
+Icon=kuilinga-excel
+Terminal=false
+Type=Application
+Categories=Office;Spreadsheet;
+StartupNotify=true
+StartupWMClass=com.kuilinga.kequa
+MimeType=application/vnd.ms-excel;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.oasis.opendocument.spreadsheet;text/csv;
+Actions=NewWindow;
+
+[Desktop Action NewWindow]
+Name=Nouvelle feuille de calcul
+Exec=kuilinga-equa
