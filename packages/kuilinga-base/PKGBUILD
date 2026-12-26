@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-base
 pkgver=2.3.0
-pkgrel=1
+pkgrel=2
 pkgdesc='KuilingaOS base system configuration, network & kernel cybersecurity hardening and defaults'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
@@ -76,8 +76,11 @@ package() {
   install -Dm644 "${s}/etc/skel/.config/kxkbrc" "${pkgdir}/etc/skel/.config/kxkbrc"
   install -Dm644 "${s}/etc/skel/.config/kglobalshortcutsrc" "${pkgdir}/etc/skel/.config/kglobalshortcutsrc"
 
-  # Audio : unmute ALSA au démarrage (sans dépendre d'accessibility=on)
+  # Audio : unmute ALSA au premier boot/live + hook PostTransaction PipeWire/WirePlumber
   install -Dm755 "${s}/usr/lib/kuilinga/audio-init.sh" "${pkgdir}/usr/lib/kuilinga/audio-init.sh"
+  install -Dm755 "${s}/usr/lib/kuilinga/enable-audio-units.sh" "${pkgdir}/usr/lib/kuilinga/enable-audio-units.sh"
+  install -Dm644 "${s}/usr/share/libalpm/hooks/90-kuilinga-audio-units.hook" \
+                 "${pkgdir}/usr/share/libalpm/hooks/90-kuilinga-audio-units.hook"
   install -Dm644 "${s}/etc/systemd/system/kuilinga-audio-init.service" "${pkgdir}/usr/lib/systemd/system/kuilinga-audio-init.service"
   install -dm755 "${pkgdir}/etc/systemd/system/sound.target.wants"
   ln -sf /usr/lib/systemd/system/kuilinga-audio-init.service "${pkgdir}/etc/systemd/system/sound.target.wants/kuilinga-audio-init.service"
@@ -87,8 +90,7 @@ package() {
   install -Dm644 "${s}/usr/share/libalpm/hooks/95-kuilinga-update-done.hook" \
                  "${pkgdir}/usr/share/libalpm/hooks/95-kuilinga-update-done.hook"
 
-  # Activation AppArmor & audio-init par défaut
+  # Activation AppArmor par défaut
   install -dm755 "${pkgdir}/etc/systemd/system/multi-user.target.wants"
   ln -sf /usr/lib/systemd/system/apparmor.service "${pkgdir}/etc/systemd/system/multi-user.target.wants/apparmor.service"
-  ln -sf /usr/lib/systemd/system/kuilinga-audio-init.service "${pkgdir}/etc/systemd/system/multi-user.target.wants/kuilinga-audio-init.service"
 }

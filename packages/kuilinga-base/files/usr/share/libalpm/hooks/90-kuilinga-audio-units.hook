@@ -1,0 +1,17 @@
+# KuilingaOS : garantit l'activation globale des sockets/services utilisateur
+# PipeWire et WirePlumber quel que soit l'ordre d'installation des paquets.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = kuilinga-base
+Target = pipewire
+Target = pipewire-pulse
+Target = wireplumber
+
+[Action]
+Description = Activation des services utilisateur PipeWire/WirePlumber KuilingaOS...
+When = PostTransaction
+Exec = /usr/lib/kuilinga/enable-audio-units.sh
+Depends = bash
+Depends = systemd

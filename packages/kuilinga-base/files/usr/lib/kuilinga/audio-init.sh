@@ -29,7 +29,7 @@ while read -r card; do
   unmute_control "${card}" "Front" "80%"
   unmute_control "${card}" "Speaker" "80%"
   unmute_control "${card}" "PCM" "80%"
-  unmute_control "${card}" "Headphone" "100%"
+  unmute_control "${card}" "Headphone" "80%"
   unmute_control "${card}" "DAC" "80%"
   unmute_control "${card}" "Digital" "80%"
   switch_control "${card}" "Master Playback Switch" "on"

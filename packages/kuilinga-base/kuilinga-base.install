@@ -13,13 +13,13 @@ post_install() {
   if command -v systemctl >/dev/null 2>&1 && [[ -f /usr/lib/systemd/system/systemd-resolved.service ]]; then
     systemctl enable systemd-resolved.service >/dev/null 2>&1 || true
   fi
-  # Garantir l'activation des sockets/services utilisateur PipeWire + WirePlumber (live & installé)
-  if command -v systemctl >/dev/null 2>&1; then
-    for unit in pipewire.socket pipewire-pulse.socket wireplumber.service; do
-      if [[ -f "/usr/lib/systemd/user/${unit}" ]]; then
-        systemctl --global enable "${unit}" >/dev/null 2>&1 || true
-      fi
-    done
+  # Migration v2 -> v3 : retirer les anciens hooks/scripts airootfs qui masqueraient /usr/share/libalpm/hooks/
+  rm -f /etc/pacman.d/hooks/95-kuilinga-update-done.hook \
+        /usr/local/bin/kuilinga-update-done \
+        /etc/sudoers.d/05-kuilinga-wheel 2>/dev/null || true
+
+  if [[ -x /usr/lib/kuilinga/enable-audio-units.sh ]]; then
+    /usr/lib/kuilinga/enable-audio-units.sh || true
   fi
 }
 

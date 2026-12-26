@@ -1,11 +1,11 @@
 [Unit]
-Description=KuilingaOS ALSA Mixer Initialization
+Description=KuilingaOS ALSA Mixer Initialization (first boot / live)
 After=sound.target
+ConditionPathExists=!/var/lib/alsa/asound.state
 
 [Service]
 Type=oneshot
-RemainAfterExit=yes
 ExecStart=/usr/lib/kuilinga/audio-init.sh
 
 [Install]
-WantedBy=sound.target multi-user.target
+WantedBy=sound.target

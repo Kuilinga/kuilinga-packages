@@ -2,6 +2,16 @@ post_install() {
   if [[ -f /usr/share/kuilinga/plymouthd.conf ]]; then
     install -Dm644 /usr/share/kuilinga/plymouthd.conf /etc/plymouth/plymouthd.conf 2>/dev/null || true
   fi
+  # Migration v2 -> v3 : supprimer les anciens hooks/scripts airootfs qui masqueraient /usr/share/libalpm/hooks/
+  rm -f /etc/pacman.d/hooks/80-kuilinga-overrides.hook \
+        /etc/pacman.d/hooks/90-kuilinga-branding.hook \
+        /usr/local/bin/kuilinga-apply-overrides \
+        /usr/local/lib/kuilinga/apply-branding.sh 2>/dev/null || true
+
+  # Réappliquer les overrides Breeze/Plasma lors d'une mise à jour autonome de kuilinga-kde-theme
+  if [[ -x /usr/lib/kuilinga/apply-overrides ]]; then
+    /usr/lib/kuilinga/apply-overrides || true
+  fi
 }
 
 post_upgrade() {

@@ -29,6 +29,7 @@ SH_SCRIPTS=(
   tests/test-overrides.sh
   tests/test-branding.sh
   packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh
+  packages/kuilinga-base/files/usr/lib/kuilinga/enable-audio-units.sh
   packages/kuilinga-base/files/usr/lib/kuilinga/update-done
   packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-overrides
   packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-branding.sh
@@ -138,15 +139,30 @@ else
   bad "kuilinga-collection doit contenir au moins 2 fonds pour le mode aléatoire"
 fi
 if [[ -f packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh ]] \
+   && [[ -f packages/kuilinga-base/files/usr/lib/kuilinga/enable-audio-units.sh ]] \
+   && [[ -f packages/kuilinga-base/files/usr/share/libalpm/hooks/90-kuilinga-audio-units.hook ]] \
    && [[ -f packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service ]] \
    && ! grep -q 'accessibility=on' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
    && ! grep -q 'systemd-udev-settle' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
-   && grep -q 'pipewire.socket' packages/kuilinga-base/kuilinga-base.install \
-   && grep -q 'pipewire-pulse.socket' packages/kuilinga-base/kuilinga-base.install \
-   && grep -q 'wireplumber.service' packages/kuilinga-base/kuilinga-base.install; then
-  ok "audio PipeWire/WirePlumber + unmute ALSA (kuilinga-audio-init.service)"
+   && ! grep -q 'RemainAfterExit=yes' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
+   && ! grep -q 'multi-user.target' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
+   && grep -qx 'ConditionPathExists=!/var/lib/alsa/asound.state' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
+   && ! grep -q 'multi-user.target.wants/kuilinga-audio-init.service' packages/kuilinga-base/PKGBUILD \
+   && ! grep -q '"100%"' packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh \
+   && grep -q '^When = PostTransaction$' packages/kuilinga-base/files/usr/share/libalpm/hooks/90-kuilinga-audio-units.hook \
+   && grep -q 'pipewire.socket' packages/kuilinga-base/files/usr/lib/kuilinga/enable-audio-units.sh \
+   && grep -q 'pipewire-pulse.socket' packages/kuilinga-base/files/usr/lib/kuilinga/enable-audio-units.sh \
+   && grep -q 'wireplumber.service' packages/kuilinga-base/files/usr/lib/kuilinga/enable-audio-units.sh; then
+  ok "audio PipeWire/WirePlumber PostTransaction hook + unmute ALSA sûr (sound.target + garde asound.state)"
 else
-  bad "configuration audio incomplète dans kuilinga-base"
+  bad "configuration audio incomplète ou sujette à race/écrasement dans kuilinga-base"
+fi
+if grep -q '/usr/lib/kuilinga/apply-overrides' packages/kuilinga-kde-theme/kuilinga-kde-theme.install \
+   && grep -q '/etc/pacman.d/hooks/80-kuilinga-overrides.hook' packages/kuilinga-kde-theme/kuilinga-kde-theme.install \
+   && grep -q '/etc/pacman.d/hooks/95-kuilinga-update-done.hook' packages/kuilinga-base/kuilinga-base.install; then
+  ok "migration v2->v3 : réapplication overrides + nettoyage hooks legacy /etc/pacman.d/hooks"
+else
+  bad "migration v2->v3 incomplète dans kuilinga-base.install / kuilinga-kde-theme.install"
 fi
 
 echo "[3/4] ShellCheck"
