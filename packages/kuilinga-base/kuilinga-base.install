@@ -13,6 +13,14 @@ post_install() {
   if command -v systemctl >/dev/null 2>&1 && [[ -f /usr/lib/systemd/system/systemd-resolved.service ]]; then
     systemctl enable systemd-resolved.service >/dev/null 2>&1 || true
   fi
+  # Garantir l'activation des sockets/services utilisateur PipeWire + WirePlumber (live & installé)
+  if command -v systemctl >/dev/null 2>&1; then
+    for unit in pipewire.socket pipewire-pulse.socket wireplumber.service; do
+      if [[ -f "/usr/lib/systemd/user/${unit}" ]]; then
+        systemctl --global enable "${unit}" >/dev/null 2>&1 || true
+      fi
+    done
+  fi
 }
 
 post_upgrade() {

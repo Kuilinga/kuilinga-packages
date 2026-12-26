@@ -1,0 +1,11 @@
+[Unit]
+Description=KuilingaOS ALSA Mixer Initialization
+After=sound.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/kuilinga/audio-init.sh
+
+[Install]
+WantedBy=sound.target multi-user.target

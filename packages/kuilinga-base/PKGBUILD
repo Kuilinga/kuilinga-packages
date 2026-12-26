@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-base
-pkgver=2.1.0
+pkgver=2.2.0
 pkgrel=1
 pkgdesc='KuilingaOS base system configuration, network & kernel cybersecurity hardening and defaults'
 arch=('any')
@@ -20,6 +20,13 @@ depends=(
   'ttf-caladea'
   'inter-font'
   'ttf-fira-code'
+)
+optdepends=(
+  'alsa-utils: initialisation automatique des mixeurs ALSA (kuilinga-audio-init.service)'
+  'pipewire: serveur audio moderne'
+  'pipewire-pulse: compatibilité PulseAudio sur PipeWire'
+  'wireplumber: gestionnaire de sessions audio PipeWire'
+  'rtkit: ordonnancement temps réel pour PipeWire'
 )
 backup=(
   'etc/sysctl.d/99-kuilinga-security.conf'
@@ -69,7 +76,14 @@ package() {
   install -Dm644 "${s}/etc/skel/.config/kxkbrc" "${pkgdir}/etc/skel/.config/kxkbrc"
   install -Dm644 "${s}/etc/skel/.config/kglobalshortcutsrc" "${pkgdir}/etc/skel/.config/kglobalshortcutsrc"
 
-  # Activation AppArmor par défaut
+  # Audio : unmute ALSA au démarrage (sans dépendre d'accessibility=on)
+  install -Dm755 "${s}/usr/lib/kuilinga/audio-init.sh" "${pkgdir}/usr/lib/kuilinga/audio-init.sh"
+  install -Dm644 "${s}/etc/systemd/system/kuilinga-audio-init.service" "${pkgdir}/usr/lib/systemd/system/kuilinga-audio-init.service"
+  install -dm755 "${pkgdir}/etc/systemd/system/sound.target.wants"
+  ln -sf /usr/lib/systemd/system/kuilinga-audio-init.service "${pkgdir}/etc/systemd/system/sound.target.wants/kuilinga-audio-init.service"
+
+  # Activation AppArmor & audio-init par défaut
   install -dm755 "${pkgdir}/etc/systemd/system/multi-user.target.wants"
   ln -sf /usr/lib/systemd/system/apparmor.service "${pkgdir}/etc/systemd/system/multi-user.target.wants/apparmor.service"
+  ln -sf /usr/lib/systemd/system/kuilinga-audio-init.service "${pkgdir}/etc/systemd/system/multi-user.target.wants/kuilinga-audio-init.service"
 }

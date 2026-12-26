@@ -26,6 +26,7 @@ echo "[2/4] Syntaxe scripts, tests & garde-fous sécurité/UX"
 SH_SCRIPTS=(
   scripts/build-all.sh
   scripts/quality-gate.sh
+  packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh
   packages/kuilinga-office-branding/files/usr/lib/kuilinga/office-launch.sh
   packages/kuilinga-office-branding/files/usr/lib/kuilinga/apply-office-branding.sh
   packages/kuilinga-office-branding/files/usr/bin/kuilinga-*
@@ -115,6 +116,17 @@ if (( wall_count >= 2 )); then
   ok "collection fonds aléatoires (${wall_count} fichiers dans kuilinga-collection)"
 else
   bad "kuilinga-collection doit contenir au moins 2 fonds pour le mode aléatoire"
+fi
+if [[ -f packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh ]] \
+   && [[ -f packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service ]] \
+   && ! grep -q 'accessibility=on' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
+   && ! grep -q 'systemd-udev-settle' packages/kuilinga-base/files/etc/systemd/system/kuilinga-audio-init.service \
+   && grep -q 'pipewire.socket' packages/kuilinga-base/kuilinga-base.install \
+   && grep -q 'pipewire-pulse.socket' packages/kuilinga-base/kuilinga-base.install \
+   && grep -q 'wireplumber.service' packages/kuilinga-base/kuilinga-base.install; then
+  ok "audio PipeWire/WirePlumber + unmute ALSA (kuilinga-audio-init.service)"
+else
+  bad "configuration audio incomplète dans kuilinga-base"
 fi
 
 echo "[3/4] ShellCheck"
