@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Applique les fichiers KuilingaOS qui remplacent des fichiers fournis par des paquets
+# (fond d'écran Breeze « Next », disposition Plasma, thème SDDM).
+#
+# Ces fichiers ne peuvent pas être posés directement par airootfs : mkarchiso copie
+# airootfs AVANT d'installer les paquets, et pacman refuse alors d'écraser un fichier
+# existant (« exists in filesystem »). Ils sont donc rangés sous
+# /usr/share/kuilinga/overrides/<chemin absolu> et recopiés par le hook pacman
+# /etc/pacman.d/hooks/80-kuilinga-overrides.hook après chaque installation ou mise à
+# jour des paquets concernés — pendant le build de l'ISO comme sur le système installé.
+#
+#   KUILINGA_OVERRIDES_DIR   source (défaut : /usr/share/kuilinga/overrides)
+#   KUILINGA_OVERRIDES_DEST  racine cible (défaut : /) — utilisé par les tests
+set -euo pipefail
+
+SRC="${KUILINGA_OVERRIDES_DIR:-/usr/share/kuilinga/overrides}"
+DEST="${KUILINGA_OVERRIDES_DEST:-/}"
+[[ -d "${SRC}" ]] || exit 0
+
+cd "${SRC}"
+while IFS= read -r -d '' f; do
+    rel="${f#./}"
+    target="${DEST%/}/${rel}"
+    # Uniquement si le paquet concerné est installé (son dossier existe) : on ne
+    # recrée pas /opt/onlyoffice si OnlyOffice a été désinstallé.
+    [[ -d "$(dirname "${target}")" ]] || continue
+    install -m 0644 -- "${f}" "${target}"
+done < <(find . -type f -print0)

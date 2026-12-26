@@ -1,0 +1,27 @@
+# Personnalisations bureau KuilingaOS (icônes WM_CLASS Kuilinga Office et noms
+# français des applications : Firefox, Fichiers, Gestionnaire de Tâches).
+# Note : les overrides Breeze/Plasma sont gérés par 80-kuilinga-overrides.hook,
+# et les logos/traductions d'OnlyOffice par le paquet kuilinga-office-branding.
+# Voir /usr/lib/kuilinga/apply-branding.sh.
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = kuilinga-office
+Target = kuilinga-office-branding
+Target = kuilinga-kde-theme
+Target = firefox
+Target = dolphin
+Target = plasma-systemmonitor
+
+[Action]
+Description = Personnalisations bureau KuilingaOS (icônes WM_CLASS et noms FR)...
+When = PostTransaction
+Depends = bash
+Depends = coreutils
+Depends = findutils
+Depends = gawk
+Depends = grep
+Depends = sed
+Exec = /usr/lib/kuilinga/apply-branding.sh

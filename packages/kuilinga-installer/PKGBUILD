@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-installer
-pkgver=2.1.0
+pkgver=2.2.0
 pkgrel=1
 pkgdesc='KuilingaOS guided offline installer with dual-boot GPT/EFI rollback and LUKS encryption'
 arch=('any')
@@ -28,4 +28,6 @@ package() {
   install -Dm755 "${s}/usr/bin/kuilinga-install" "${pkgdir}/usr/bin/kuilinga-install"
   install -Dm644 "${s}/usr/lib/kuilinga/install-lib.sh" "${pkgdir}/usr/lib/kuilinga/install-lib.sh"
   install -Dm644 "${s}/usr/share/applications/kuilinga-install.desktop" "${pkgdir}/usr/share/applications/kuilinga-install.desktop"
+  install -Dm644 "${s}/usr/share/kuilinga-install/banner.txt" "${pkgdir}/usr/share/kuilinga-install/banner.txt"
+  install -Dm644 "${s}/usr/share/kuilinga-install/logo.png" "${pkgdir}/usr/share/kuilinga-install/logo.png"
 }

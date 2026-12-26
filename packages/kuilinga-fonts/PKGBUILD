@@ -1,0 +1,18 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-fonts
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='KuilingaOS typography pack (Montserrat & Poppins TrueType fonts, OFL-1.1)'
+arch=('any')
+url='https://github.com/kuilinga/kuilinga-packages'
+license=('OFL-1.1')
+depends=('fontconfig')
+
+package() {
+  local s="${startdir}/files"
+
+  install -dm755 "${pkgdir}/usr/share/fonts/TTF"
+  install -m644 "${s}/usr/share/fonts/TTF/"*.ttf "${pkgdir}/usr/share/fonts/TTF/"
+  install -Dm644 "${s}/usr/share/licenses/kuilinga-fonts/OFL.txt" \
+                 "${pkgdir}/usr/share/licenses/${pkgname}/OFL.txt"
+}

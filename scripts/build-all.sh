@@ -16,6 +16,7 @@ PACKAGES=(
   kuilinga-base
   kuilinga-apparmor-profiles
   # Bureau, thème & bureautique
+  kuilinga-fonts
   kuilinga-kde-theme
   kuilinga-wallpapers
   kuilinga-office-branding
@@ -90,7 +91,7 @@ Server = https://kuilinga.github.io/kuilinga-packages/$arch</pre>
   <h2>Paquets disponibles</h2>
   <ul>
     <li><strong>Socle &amp; sécurité</strong> : <code>kuilinga-keyring</code>, <code>kuilinga-base</code>, <code>kuilinga-apparmor-profiles</code></li>
-    <li><strong>Bureau &amp; applications</strong> : <code>kuilinga-kde-theme</code>, <code>kuilinga-wallpapers</code>, <code>kuilinga-office</code>, <code>kuilinga-office-branding</code>, <code>kuilinga-control-center</code></li>
+    <li><strong>Bureau &amp; applications</strong> : <code>kuilinga-fonts</code>, <code>kuilinga-kde-theme</code>, <code>kuilinga-wallpapers</code>, <code>kuilinga-office</code>, <code>kuilinga-office-branding</code>, <code>kuilinga-control-center</code></li>
     <li><strong>Installation &amp; live</strong> : <code>kuilinga-installer</code>, <code>kuilinga-live</code></li>
     <li><strong>Méta-paquets métiers</strong> : <code>kuilinga-meta-office</code>, <code>kuilinga-meta-admin</code>, <code>kuilinga-meta-dev</code>, <code>kuilinga-meta-multimedia</code></li>
   </ul>

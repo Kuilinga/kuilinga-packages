@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-office-branding
-pkgver=2.0.3
+pkgver=2.1.0
 pkgrel=1
 pkgdesc='Kuilinga Office launchers, Wayland/VM fixes, OnlyOffice 10.0 branding, dark defaults and OpenDocument MIME'
 arch=('any')
@@ -29,4 +29,10 @@ package() {
 
   install -Dm644 "${s}/etc/skel/.config/onlyoffice/DesktopEditors.conf" "${pkgdir}/etc/skel/.config/onlyoffice/DesktopEditors.conf"
   install -Dm644 "${s}/etc/skel/.config/mimeapps.list" "${pkgdir}/etc/skel/.config/mimeapps.list"
+
+  install -dm755 "${pkgdir}/usr/share/pixmaps" "${pkgdir}/usr/share/templates/.source"
+  install -m644 "${s}/usr/share/pixmaps/kuilinga-"*.svg "${pkgdir}/usr/share/pixmaps/"
+  install -Dm644 "${s}/usr/share/templates/kuilingaword.desktop" "${pkgdir}/usr/share/templates/kuilingaword.desktop"
+  install -Dm644 "${s}/usr/share/templates/.source/Document Kuilinga Word.docx" \
+                 "${pkgdir}/usr/share/templates/.source/Document Kuilinga Word.docx"
 }

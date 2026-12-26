@@ -1,0 +1,18 @@
+# KuilingaOS : exécute ldconfig et la mise à jour du catalogue du journal à la fin de
+# chaque transaction pacman, puis marque /etc et /var à jour, pour que systemd ne
+# refasse pas ce travail au démarrage (ldconfig.service à chaque démarrage live).
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Mise à jour du cache des bibliothèques (évite ldconfig au démarrage)...
+When = PostTransaction
+Exec = /usr/lib/kuilinga/update-done
+Depends = bash
+Depends = coreutils
+Depends = glibc
+Depends = systemd

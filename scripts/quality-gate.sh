@@ -26,7 +26,12 @@ echo "[2/4] Syntaxe scripts, tests & garde-fous sécurité/UX"
 SH_SCRIPTS=(
   scripts/build-all.sh
   scripts/quality-gate.sh
+  tests/test-overrides.sh
+  tests/test-branding.sh
   packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh
+  packages/kuilinga-base/files/usr/lib/kuilinga/update-done
+  packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-overrides
+  packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-branding.sh
   packages/kuilinga-office-branding/files/usr/lib/kuilinga/office-launch.sh
   packages/kuilinga-office-branding/files/usr/lib/kuilinga/apply-office-branding.sh
   packages/kuilinga-office-branding/files/usr/bin/kuilinga-*
@@ -53,6 +58,16 @@ if python3 -B tests/test_update_koffice_pkgbuild.py >/dev/null 2>&1; then
   ok "tests unitaires sync KOffice (update-koffice-pkgbuild.py)"
 else
   bad "tests unitaires sync KOffice"
+fi
+if bash tests/test-overrides.sh >/dev/null 2>&1; then
+  ok "tests overrides & update-done FHS (test-overrides.sh)"
+else
+  bad "tests overrides FHS"
+fi
+if bash tests/test-branding.sh >/dev/null 2>&1; then
+  ok "tests branding bureau FHS (test-branding.sh)"
+else
+  bad "tests branding bureau FHS"
 fi
 if python3 -B -c "import glob, json; [json.load(open(p, encoding='utf-8')) for p in ['packages/kuilinga-base/files/etc/firefox/policies/policies.json', *glob.glob('packages/kuilinga-wallpapers/files/usr/share/wallpapers/*/metadata.json')]]"; then
   ok "JSON valides (Firefox policies + metadata wallpapers)"

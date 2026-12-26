@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-base
-pkgver=2.2.0
+pkgver=2.3.0
 pkgrel=1
 pkgdesc='KuilingaOS base system configuration, network & kernel cybersecurity hardening and defaults'
 arch=('any')
@@ -81,6 +81,11 @@ package() {
   install -Dm644 "${s}/etc/systemd/system/kuilinga-audio-init.service" "${pkgdir}/usr/lib/systemd/system/kuilinga-audio-init.service"
   install -dm755 "${pkgdir}/etc/systemd/system/sound.target.wants"
   ln -sf /usr/lib/systemd/system/kuilinga-audio-init.service "${pkgdir}/etc/systemd/system/sound.target.wants/kuilinga-audio-init.service"
+
+  # Hook update-done (ldconfig + journal catalog + .updated post-transaction)
+  install -Dm755 "${s}/usr/lib/kuilinga/update-done" "${pkgdir}/usr/lib/kuilinga/update-done"
+  install -Dm644 "${s}/usr/share/libalpm/hooks/95-kuilinga-update-done.hook" \
+                 "${pkgdir}/usr/share/libalpm/hooks/95-kuilinga-update-done.hook"
 
   # Activation AppArmor & audio-init par défaut
   install -dm755 "${pkgdir}/etc/systemd/system/multi-user.target.wants"

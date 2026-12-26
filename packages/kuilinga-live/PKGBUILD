@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-live
-pkgver=2.1.0
+pkgver=2.2.0
 pkgrel=1
 pkgdesc='KuilingaOS live session runtime (automatically removed after installation)'
 arch=('any')
@@ -25,6 +25,7 @@ package() {
   install -Dm644 "${s}/etc/systemd/journald.conf.d/volatile-storage.conf" "${pkgdir}/etc/systemd/journald.conf.d/volatile-storage.conf"
   install -Dm644 "${s}/etc/skel/.config/powerdevilrc" "${pkgdir}/etc/skel/.config/powerdevilrc"
   install -Dm644 "${s}/etc/skel/.config/kscreenlockerrc" "${pkgdir}/etc/skel/.config/kscreenlockerrc"
+  install -Dm644 "${s}/etc/xdg/kscreenlockerrc" "${pkgdir}/etc/xdg/kscreenlockerrc"
   install -Dm644 "${s}/etc/skel/.zprofile" "${pkgdir}/etc/skel/.zprofile"
   install -Dm644 "${s}/usr/share/polkit-1/rules.d/49-kuilinga-live.rules" "${pkgdir}/usr/share/polkit-1/rules.d/49-kuilinga-live.rules"
 }

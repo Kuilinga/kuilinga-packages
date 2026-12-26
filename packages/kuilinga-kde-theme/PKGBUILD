@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
-pkgver=2.3.2
+pkgver=2.4.0
 pkgrel=1
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark Pro Glass theme, custom Hyprlock-style SDDM QML, KWin blur, floating dock, Splash & Plymouth'
 arch=('any')
@@ -22,9 +22,12 @@ package() {
 
   install -Dm644 "${s}/etc/xdg/kdeglobals" "${pkgdir}/etc/xdg/kdeglobals"
   install -Dm644 "${s}/etc/xdg/kwinrc" "${pkgdir}/etc/xdg/kwinrc"
+  install -Dm644 "${s}/etc/xdg/breezerc" "${pkgdir}/etc/xdg/breezerc"
+  install -Dm644 "${s}/etc/xdg/plasmarc" "${pkgdir}/etc/xdg/plasmarc"
   install -Dm644 "${s}/etc/xdg/baloofilerc" "${pkgdir}/etc/xdg/baloofilerc"
   install -Dm644 "${s}/etc/xdg/kcm-about-distrorc" "${pkgdir}/etc/xdg/kcm-about-distrorc"
   install -Dm644 "${s}/etc/xdg/ksplashrc" "${pkgdir}/etc/xdg/ksplashrc"
+  install -Dm644 "${s}/etc/sddm.conf.d/10-kuilinga-theme.conf" "${pkgdir}/etc/sddm.conf.d/10-kuilinga-theme.conf"
   install -Dm644 "${s}/etc/plymouth/plymouthd.conf" "${pkgdir}/usr/share/kuilinga/plymouthd.conf"
 
   # Schémas de couleurs natifs Kuilinga Emerald Dark (KDE Plasma 6 + Konsole)
@@ -47,6 +50,19 @@ package() {
   cp -a "${s}/usr/share/wallpapers/kuilinga" "${pkgdir}/usr/share/wallpapers/"
   install -Dm644 "${s}/usr/share/pixmaps/kuilinga-logo.png" "${pkgdir}/usr/share/pixmaps/kuilinga-logo.png"
   install -Dm644 "${s}/usr/share/sddm/themes/breeze/theme.conf.user" "${pkgdir}/usr/share/sddm/themes/breeze/theme.conf.user"
-  install -dm755 "${pkgdir}/usr/share/sddm/themes"
+  install -Dm644 "${s}/usr/share/sddm/themes/breeze/background.png" "${pkgdir}/usr/share/sddm/themes/breeze/background.png"
+  install -Dm644 "${s}/usr/share/sddm/themes/breeze/kuilinga-logo.png" "${pkgdir}/usr/share/sddm/themes/breeze/kuilinga-logo.png"
+  install -Dm644 "${s}/usr/share/plasma/plasma-welcome/intro-customization.desktop" \
+                 "${pkgdir}/usr/share/plasma/plasma-welcome/intro-customization.desktop"
+  install -dm755 "${pkgdir}/usr/share/sddm/themes" "${pkgdir}/usr/share/kuilinga"
   cp -a "${s}/usr/share/sddm/themes/kuilinga" "${pkgdir}/usr/share/sddm/themes/"
+  cp -a "${s}/usr/share/kuilinga/overrides" "${pkgdir}/usr/share/kuilinga/"
+
+  # Hooks pacman FHS (overrides Breeze/Plasma + branding noms FR / icônes WM_CLASS)
+  install -Dm755 "${s}/usr/lib/kuilinga/apply-overrides" "${pkgdir}/usr/lib/kuilinga/apply-overrides"
+  install -Dm755 "${s}/usr/lib/kuilinga/apply-branding.sh" "${pkgdir}/usr/lib/kuilinga/apply-branding.sh"
+  install -Dm644 "${s}/usr/share/libalpm/hooks/80-kuilinga-overrides.hook" \
+                 "${pkgdir}/usr/share/libalpm/hooks/80-kuilinga-overrides.hook"
+  install -Dm644 "${s}/usr/share/libalpm/hooks/90-kuilinga-branding.hook" \
+                 "${pkgdir}/usr/share/libalpm/hooks/90-kuilinga-branding.hook"
 }

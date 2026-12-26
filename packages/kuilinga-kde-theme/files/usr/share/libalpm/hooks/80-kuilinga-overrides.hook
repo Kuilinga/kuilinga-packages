@@ -1,0 +1,22 @@
+# KuilingaOS : réapplique les fichiers de personnalisation qui remplacent des fichiers
+# de paquets, après leur installation ou mise à jour (build de l'ISO et système installé).
+# Liste des cibles = contenu de /usr/share/kuilinga/overrides (vérifié par test-overrides.sh).
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/plasma/layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js
+Target = usr/share/plasma/shells/org.kde.plasma.desktop/contents/main.js
+Target = usr/share/sddm/themes/breeze/theme.conf
+Target = usr/share/wallpapers/Next/contents/images/5120x2880.jpg
+Target = usr/share/wallpapers/Next/contents/images/5120x2880.png
+Target = usr/share/wallpapers/Next/contents/images_dark/5120x2880.jpg
+Target = usr/share/wallpapers/Next/contents/images_dark/5120x2880.png
+
+[Action]
+Description = Application des personnalisations KuilingaOS...
+When = PostTransaction
+Exec = /usr/lib/kuilinga/apply-overrides
+Depends = bash
+Depends = coreutils
+Depends = findutils

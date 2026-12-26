@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Fait, au moment de l'installation des paquets, le travail que systemd ferait sinon
+# AU DÉMARRAGE, puis marque /etc et /var comme à jour.
+#
+# Le paquet systemd d'Arch « arme » ConditionNeedsUpdate (touch /usr) après chaque
+# transaction pacman. Au démarrage suivant, ldconfig.service (« Rebuild Dynamic Linker
+# Cache »), systemd-journal-catalog-update… s'exécutent avant tout le reste. Sur une ISO
+# live, /etc est remis à neuf à chaque démarrage : ces services tournaient À CHAQUE
+# démarrage (≈ 30 s mesurées pour ldconfig). Lancé par le hook
+# 95-kuilinga-update-done.hook, après 30-systemd-update.hook.
+set -euo pipefail
+
+ldconfig
+journalctl --update-catalog 2>/dev/null || true
+touch /etc/.updated /var/.updated
