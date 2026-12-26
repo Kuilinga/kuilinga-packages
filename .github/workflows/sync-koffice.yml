@@ -1,0 +1,110 @@
+name: Sync Kuilinga Office Release to [kuilinga]
+
+on:
+  repository_dispatch:
+    types: [koffice-release]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Application KOffice (kwrite, kequa, kprez)"
+        required: true
+        type: choice
+        options:
+          - kwrite
+          - kequa
+          - kprez
+      version:
+        description: "Version SemVer (ex: 0.21.1)"
+        required: true
+        type: string
+      tag:
+        description: "Tag dans Kuilinga/koffice-releases (ex: koffice-v0.21.1)"
+        required: true
+        type: string
+      asset:
+        description: "Nom de l'archive Linux (ex: kwrite-0.21.1-linux-x86_64.tar.gz)"
+        required: true
+        type: string
+      sha256:
+        description: "Empreinte SHA256 (64 hex)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sync-koffice
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Update PKGBUILD & trigger [kuilinga] publish
+    runs-on: ubuntu-latest
+    env:
+      KOFFICE_APP: ${{ github.event.client_payload.app || inputs.app }}
+      KOFFICE_VERSION: ${{ github.event.client_payload.version || inputs.version }}
+      KOFFICE_TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+      KOFFICE_ASSET: ${{ github.event.client_payload.asset || inputs.asset }}
+      KOFFICE_SHA256: ${{ github.event.client_payload.sha256 || inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Verify downloaded release asset SHA256
+        run: |
+          set -euo pipefail
+          case "${KOFFICE_APP}" in
+            kwrite|kequa|kprez) ;;
+            *) echo "Application invalide: ${KOFFICE_APP}" >&2; exit 1 ;;
+          esac
+          [[ "${KOFFICE_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version invalide" >&2; exit 1; }
+          [[ "${KOFFICE_TAG}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Tag invalide" >&2; exit 1; }
+          [[ "${KOFFICE_SHA256}" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "SHA256 invalide" >&2; exit 1; }
+          expected_asset="${KOFFICE_APP}-${KOFFICE_VERSION}-linux-x86_64.tar.gz"
+          [[ "${KOFFICE_ASSET}" == "${expected_asset}" ]] || { echo "Asset incohérent" >&2; exit 1; }
+
+          url="https://github.com/Kuilinga/koffice-releases/releases/download/${KOFFICE_TAG}/${KOFFICE_ASSET}"
+          tmp="$(mktemp)"
+          trap 'rm -f "${tmp}"' EXIT
+          curl -fsSL "${url}" -o "${tmp}"
+          actual_sha="$(sha256sum "${tmp}" | awk '{print $1}')"
+          expected_sha="$(printf '%s' "${KOFFICE_SHA256}" | tr '[:upper:]' '[:lower:]')"
+          if [[ "${actual_sha}" != "${expected_sha}" ]]; then
+            echo "Mismatch SHA256: attendu ${expected_sha}, obtenu ${actual_sha}" >&2
+            exit 1
+          fi
+          echo "SHA256 vérifié sur koffice-releases: ${actual_sha}"
+
+      - name: Update PKGBUILD
+        run: |
+          python3 scripts/update-koffice-pkgbuild.py \
+            --app "${KOFFICE_APP}" \
+            --version "${KOFFICE_VERSION}" \
+            --tag "${KOFFICE_TAG}" \
+            --asset "${KOFFICE_ASSET}" \
+            --sha256 "${KOFFICE_SHA256}"
+
+      - name: Run quality gate
+        run: |
+          chmod +x scripts/*.sh
+          ./scripts/quality-gate.sh
+
+      - name: Commit, push and trigger publish-repo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pkg="packages/kuilinga-${KOFFICE_APP}/PKGBUILD"
+          if git diff --quiet -- "${pkg}"; then
+            echo "PKGBUILD déjà à jour, rien à committer."
+            exit 0
+          fi
+          git config user.name "Kuilinga Release Bot"
+          git config user.email "bot@kuilinga.tech"
+          git add "${pkg}"
+          git commit -m "chore(${KOFFICE_APP}): mettre à jour kuilinga-${KOFFICE_APP} ${KOFFICE_VERSION} (${KOFFICE_TAG})"
+          git push origin main
+          gh workflow run publish-repo.yml --ref main

@@ -49,6 +49,11 @@ if python3 -B tests/test_control_center.py >/dev/null 2>&1; then
 else
   bad "tests unitaires Control Center"
 fi
+if python3 -B tests/test_update_koffice_pkgbuild.py >/dev/null 2>&1; then
+  ok "tests unitaires sync KOffice (update-koffice-pkgbuild.py)"
+else
+  bad "tests unitaires sync KOffice"
+fi
 if python3 -B -c "import glob, json; [json.load(open(p, encoding='utf-8')) for p in ['packages/kuilinga-base/files/etc/firefox/policies/policies.json', *glob.glob('packages/kuilinga-wallpapers/files/usr/share/wallpapers/*/metadata.json')]]"; then
   ok "JSON valides (Firefox policies + metadata wallpapers)"
 else
