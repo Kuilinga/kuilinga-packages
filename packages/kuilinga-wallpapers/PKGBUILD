@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-wallpapers
 pkgver=2.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='KuilingaOS official random wallpaper collection (Plasma 6 slideshow + SDDM Kuilinga Glass, lightweight SVG & WebP)'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
@@ -9,6 +9,7 @@ license=('CC-BY-SA-4.0')
 
 package() {
   local s="${startdir}/files/usr/share/wallpapers"
-  install -dm755 "${pkgdir}/usr/share/wallpapers"
-  cp -a "${s}/." "${pkgdir}/usr/share/wallpapers/"
+  local dest="${pkgdir}/usr/share/wallpapers/kuilinga-collection"
+  install -dm755 "${dest}"
+  install -m644 "${s}/kuilinga-collection"/kuilinga-[0-9][0-9].webp "${dest}/"
 }

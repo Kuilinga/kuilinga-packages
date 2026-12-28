@@ -189,6 +189,8 @@ PlasmoidItem {
         id: overlay
         visible: false
         color: "transparent"
+        // Wayland requires a transient parent for Plasma applet popups.
+        transientParent: root.Window.window
         flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
         x: Screen.virtualX
         y: Screen.virtualY

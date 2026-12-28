@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Importe et optimise des images (PNG/JPG/WebP) dans kuilinga-wallpapers.
+"""Importe les fonds Kuilinga numérotés dans kuilinga-wallpapers.
 
 Usage :
-  ./scripts/import-wallpapers.py /home/hunter/.projet/kuilinga-packages
-  ./scripts/import-wallpapers.py /chemin/vers/mes-fonds
+  ./scripts/import-wallpapers.py ../kuilinga-iso/assets-locaux/wallpapers
 
-Redimensionne au maximum en 3840x2160 (4K) et convertit en WebP (qualité 86)
-dans packages/kuilinga-wallpapers/files/usr/share/wallpapers/kuilinga-collection/
-pour la sélection aléatoire du bureau Plasma 6 et de l'écran SDDM Kuilinga Glass.
+Seuls les fichiers nommés 1.png, 2.webp, etc. sont importés. Ils deviennent
+kuilinga-01.webp, kuilinga-02.webp, etc. Les autres images du dossier sont ignorées.
+Les images sont ramenées au maximum à 3840x2160 puis converties en WebP, qualité 86.
 Utilise Pillow si disponible, sinon ffmpeg automatiquement.
 """
 
@@ -33,14 +32,7 @@ DEST = os.path.join(
     "wallpapers",
     "kuilinga-collection",
 )
-SKIP_NAMES = {"kuilinga_logo_user.png", "logo.png", "kuilinga-logo.png"}
 VALID_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
-
-
-def slugify(name):
-    base = os.path.splitext(name)[0].lower()
-    slug = re.sub(r"[^a-z0-9]+", "-", base).strip("-")
-    return slug or "wallpaper"
 
 
 def convert_with_ffmpeg(src_path, out_path):
@@ -70,15 +62,17 @@ def import_from(src_dir):
     os.makedirs(DEST, exist_ok=True)
     imported = 0
     for entry in sorted(os.listdir(src_dir)):
-        if entry in SKIP_NAMES:
-            continue
         path = os.path.join(src_dir, entry)
         if not os.path.isfile(path):
             continue
         ext = os.path.splitext(entry)[1].lower()
         if ext not in VALID_EXTS:
             continue
-        out_name = f"custom-{slugify(entry)}.webp"
+        index = re.fullmatch(r"([0-9]+)\.(?:png|jpe?g|webp)", entry, flags=re.IGNORECASE)
+        if index is None:
+            print(f"  [SKIP] {entry} (nom non numéroté, hors collection Kuilinga)")
+            continue
+        out_name = f"kuilinga-{int(index.group(1)):02d}.webp"
         out_path = os.path.join(DEST, out_name)
         if Image is not None:
             with Image.open(path) as img:

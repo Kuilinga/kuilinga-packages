@@ -182,6 +182,9 @@ chmod +x /home/kuilinga/Desktop/*.desktop 2>/dev/null || true
 # 3. RACCOURCIS CLAVIER GLOBAUX (session live : Meta+L désactivé)
 # ─────────────────────────────────────────────────────────
 cat > /home/kuilinga/.config/kglobalshortcutsrc << 'EOF'
+[plasmashell]
+activate application launcher=Meta,Meta\tAlt+F1,Activate Application Launcher
+
 [krunner.desktop]
 _launch=Meta+Space\tAlt+Space,Alt+Space\tAlt+F2\tSearch,Ouvrir KRunner
 

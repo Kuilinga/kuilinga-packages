@@ -48,11 +48,14 @@ jobs:
           GPG_KEY_ID: ${{ secrets.KUILINGA_GPG_KEY_ID }}
           BUILD_OFFICE: "1"
         run: |
+          if [[ -z "${GPG_PRIVATE_KEY:-}" || -z "${GPG_KEY_ID:-}" ]]; then
+            echo "Les secrets de signature GPG sont requis pour publier le dépôt Pacman." >&2
+            exit 1
+          fi
           useradd -m builder
           chown -R builder:builder "${GITHUB_WORKSPACE}"
-          if [[ -n "${GPG_PRIVATE_KEY:-}" && -n "${GPG_KEY_ID:-}" ]]; then
-            printf '%s\n' "${GPG_PRIVATE_KEY}" | su - builder -c "gpg --batch --import"
-          fi
+          printf '%s\n' "${GPG_PRIVATE_KEY}" | su - builder -c "gpg --batch --import"
+          su - builder -c "gpg --batch --list-secret-keys '${GPG_KEY_ID}' >/dev/null"
           su - builder -c "cd '${GITHUB_WORKSPACE}' && BUILD_OFFICE='${BUILD_OFFICE}' GPG_KEY_ID='${GPG_KEY_ID:-}' ./scripts/build-all.sh"
 
       - name: Upload Pages artifact

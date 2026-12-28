@@ -4,12 +4,18 @@
 # Variables optionnelles :
 #   REPO_DIR=...      dossier de sortie du dépôt (défaut : repo/x86_64)
 #   GPG_KEY_ID=...    empreinte GPG pour signer les paquets et la base .db
-#   BUILD_OFFICE=1    inclut la suite native Rust (kuilinga-kwrite, kuilinga-kequa, kuilinga-kprez)
+#   BUILD_OFFICE=0    exclut la suite native Rust (incluse par défaut)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO_DIR="${REPO_DIR:-${ROOT_DIR}/repo/x86_64}"
-BUILD_OFFICE="${BUILD_OFFICE:-0}"
+ROOT_DIR="$(realpath -m -- "${ROOT_DIR}")"
+REPO_DIR="$(realpath -m -- "${REPO_DIR:-${ROOT_DIR}/repo/x86_64}")"
+BUILD_OFFICE="${BUILD_OFFICE:-1}"
+
+if [[ "${REPO_DIR}" != "${ROOT_DIR}/"* && "${REPO_DIR}" != /tmp/* ]]; then
+  echo "Erreur: REPO_DIR doit être sous ${ROOT_DIR}/ ou sous /tmp/." >&2
+  exit 1
+fi
 PACKAGES=(
   # Socle & sécurité
   kuilinga-keyring
@@ -35,7 +41,7 @@ if [[ "${BUILD_OFFICE}" == "1" ]]; then
   PACKAGES+=(kuilinga-kwrite kuilinga-kequa kuilinga-kprez)
 fi
 
-mkdir -p "${REPO_DIR}"
+mkdir -p -- "${REPO_DIR}"
 rm -f "${REPO_DIR}"/*.pkg.tar.zst "${REPO_DIR}"/*.pkg.tar.zst.sig \
       "${REPO_DIR}"/kuilinga.db* "${REPO_DIR}"/kuilinga.files*
 

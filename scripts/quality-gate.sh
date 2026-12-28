@@ -151,16 +151,31 @@ if grep -q '^import org\.kde\.coreaddons as KCoreAddons$' \
 else
   bad "plasmoid menu : URI QML KCoreAddons invalide ou manquant"
 fi
+if [[ -f packages/kuilinga-kde-theme/files/usr/share/pixmaps/kuilinga-logo.png ]] \
+   && grep -qF 'panel.addWidget("org.kuilinga.startmenu")' \
+      packages/kuilinga-kde-theme/files/usr/share/kuilinga/overrides/usr/share/plasma/layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js \
+   && grep -qF 'transientParent: root.Window.window' \
+      packages/kuilinga-kde-theme/files/usr/share/plasma/plasmoids/org.kuilinga.startmenu/contents/ui/main.qml \
+   && grep -q '^activate application launcher=Meta,Meta' \
+      packages/kuilinga-kde-theme/files/etc/skel/.config/kglobalshortcutsrc \
+   && grep -q '^activate application launcher=Meta,Meta' \
+      packages/kuilinga-live/files/usr/bin/kuilinga-init; then
+  ok "menu Kuilinga : logo, lanceur du dock et touche Meta configurés"
+else
+  bad "menu Kuilinga : logo ou raccourci Meta absent du profil installé/live"
+fi
 if grep -q 'background: transparent;' packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py; then
   ok "Control Center QLabel transparent (zéro bande noire dans les cartes)"
 else
   bad "Control Center manque QLabel background: transparent"
 fi
-wall_count="$(find packages/kuilinga-wallpapers/files/usr/share/wallpapers/kuilinga-collection -type f | wc -l)"
-if (( wall_count >= 2 )); then
-  ok "collection fonds aléatoires (${wall_count} fichiers dans kuilinga-collection)"
+wall_count="$(find packages/kuilinga-wallpapers/files/usr/share/wallpapers/kuilinga-collection -maxdepth 1 -type f -name 'kuilinga-[0-9][0-9].webp' | wc -l)"
+if (( wall_count >= 2 )) \
+   && grep -qF 'install -m644 "${s}/kuilinga-collection"/kuilinga-[0-9][0-9].webp' packages/kuilinga-wallpapers/PKGBUILD \
+   && [[ "${wall_count}" -eq 22 ]]; then
+  ok "collection bureau Kuilinga : les 22 fonds numérotés sont les seuls empaquetés"
 else
-  bad "kuilinga-collection doit contenir au moins 2 fonds pour le mode aléatoire"
+  bad "kuilinga-collection doit contenir exactement 22 fonds numérotés Kuilinga"
 fi
 if [[ -f packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh ]] \
    && [[ -f packages/kuilinga-base/files/usr/lib/kuilinga/enable-audio-units.sh ]] \

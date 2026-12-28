@@ -20,10 +20,10 @@ if (panel.formFactor === "horizontal") {
     }
 }
 
-// 1. Custom Kuilinga start menu
+// 1. Custom Kuilinga start menu stays at the left edge of the dock.
 panel.addWidget("org.kuilinga.startmenu")
 
-// 2. Left Expanding Spacer (creates the centered dock effect)
+// 2. Keep the app group centered without moving the launcher away from the left.
 var leftSpacer = panel.addWidget("org.kde.plasma.panelspacer")
 leftSpacer.currentConfigGroup = ["General"]
 leftSpacer.writeConfig("expanding", true)

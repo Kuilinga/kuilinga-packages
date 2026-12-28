@@ -14,29 +14,30 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 
 ---
 
-## Catalogue des 14 paquets
+## Catalogue des 18 paquets
 
 ### 1. Socle & sécurité
-| Paquet | Version | Rôle |
-| :--- | :--- | :--- |
-| `kuilinga-keyring` | `2.0.0` | Clé publique GPG `[kuilinga]` + population automatique (`pacman-key --populate kuilinga`) |
-| `kuilinga-base` | `2.1.0` | Durcissement `sysctl`, blacklist modules DMA/FS, zone `firewalld` `DROP`, `systemd-resolved` DNS-over-TLS, Samba SMB3 signé, SSH off, `08-kuilinga-wheel`, `pwquality`/`faillock`, politiques Firefox, ZRAM, AppArmor GRUB |
-| `kuilinga-apparmor-profiles` | `2.0.0` | Profils AppArmor dédiés (`kuilinga-control-center`, `kuilinga-office`) en mode `complain` sûr par défaut (activables en `enforce` via `sudo aa-enforce`) |
+| Paquet | Rôle |
+| :--- | :--- |
+| `kuilinga-keyring` | Clé publique GPG `[kuilinga]` + population automatique (`pacman-key --populate kuilinga`) |
+| `kuilinga-base` | Durcissement `sysctl`, zone `firewalld` `DROP`, DNS-over-TLS, Samba SMB3 signé, SSH off, `sudo`, qualité des mots de passe, ZRAM et AppArmor |
+| `kuilinga-apparmor-profiles` | Profils AppArmor pour le centre de contrôle et la suite Office native |
+| `kuilinga-fonts` | Polices de l’interface et des documents |
 
 ### 2. Bureau, design & applications
-| Paquet | Version | Rôle |
-| :--- | :--- | :--- |
-| `kuilinga-kde-theme` | `2.3.0` | Thème KDE Plasma 6 **Emerald Dark Pro Glass**, thème SDDM QML sur-mesure `kuilinga` (verre dépoli, horloge fine, fond aléatoire), `kwinrc` blur/bordures fines, polices Qt6 9 pt Regular, dock flottant 42 px, Splash QML, Plymouth |
-| `kuilinga-wallpapers` | `2.1.0` | Collection officielle de fonds d'écran aléatoires (`/usr/share/wallpapers/kuilinga-collection`, utilisée par Plasma 6 + SDDM) + utilitaire `scripts/import-wallpapers.py` (conversion 4K WebP) |
-| `kuilinga-office` | `10.0.0` | Moteur bureautique souverain (repackaging SHA256 vérifié de la release officielle `ONLYOFFICE/DesktopEditors`, signé `[kuilinga]`, remplace Chaotic-AUR) |
-| `kuilinga-office-branding` | `2.0.3` | Lanceurs `kuilinga-{office,word,excel,powerpoint,pdf}` (XWayland + garde VM), logos SVG OnlyOffice, mode sombre/FR, MIME OpenDocument, `StartupWMClass` propre |
-| `kuilinga-control-center` | `2.2.1` | Centre de Contrôle **PyQt6 natif** (sans `qt6-webengine`), mises à jour système (`pacman -Syu`), cartes unies sans artefacts QSS, logithèque + 4 méta-paquets métiers |
+| Paquet | Rôle |
+| :--- | :--- |
+| `kuilinga-kde-theme` | Thème Plasma 6, menu Kuilinga avec logo, dock, thème SDDM, styles Qt et Plymouth |
+| `kuilinga-wallpapers` | Fonds d’écran pour Plasma et SDDM |
+| `kuilinga-office` | Méta-paquet de la suite native Kuilinga Write, Kuilinga Equa, Kuilinga Prez et Okular |
+| `kuilinga-office-branding` | Lanceurs, icônes et associations de fichiers pour la suite native |
+| `kuilinga-control-center` | Centre de contrôle PyQt6 natif, mises à jour système et logithèque |
 
 ### 3. Installation & session live
-| Paquet | Version | Rôle |
-| :--- | :--- | :--- |
-| `kuilinga-installer` | `2.1.0` | Installateur hors-ligne (clone squashfs, dual-boot GPT/EFI avec rollback, LUKS2 `/boot` séparé, conservation `systemd-resolved` DoT et `sudo` wheel, retrait propre via pacman) |
-| `kuilinga-live` | `2.0.1` | Session Live uniquement (`kuilinga-init`, autologin SDDM, `10-kuilinga-live`, polkit live) — supprimé automatiquement à la fin de l'installation |
+| Paquet | Rôle |
+| :--- | :--- |
+| `kuilinga-installer` | Installateur hors-ligne, dual boot GPT/EFI, LUKS2 et retrait propre après installation |
+| `kuilinga-live` | Session Live, autologin SDDM et initialisation de la session — retiré après installation |
 
 ### 4. Méta-paquets métiers (standard Arch Linux)
 Paquets légers (`arch=('any')`, dépendances uniquement, inspirés des profils métiers Parrot/Ubuntu tout en restant 100 % Arch natif) :
@@ -61,15 +62,16 @@ Paquets légers (`arch=('any')`, dépendances uniquement, inspirés des profils 
 
 ```bash
 ./scripts/quality-gate.sh              # Syntaxe PKGBUILD, FHS, tests Python, ShellCheck, sécurité/UX
-./scripts/build-all.sh                 # Compile les 13 paquets rapides dans repo/x86_64/
-BUILD_OFFICE=1 ./scripts/build-all.sh  # Compile les 14 paquets dont kuilinga-office (~350 Mo)
+./scripts/build-all.sh                 # Compile les 18 paquets, suite Office comprise
+BUILD_OFFICE=0 ./scripts/build-all.sh  # Exclut les trois applications natives Office
+./scripts/import-wallpapers.py ../kuilinga-iso/assets-locaux/wallpapers  # Importe seulement les images numérotées Kuilinga
 ```
 
 ## Publication automatique (GitHub Actions + GitHub Pages)
 
 À chaque push sur `main` ou tag `v*`, `.github/workflows/publish-repo.yml` :
 1. Exécute `./scripts/quality-gate.sh` dans `archlinux:base-devel`.
-2. Compile et signe les **14 paquets** (dont `kuilinga-office` avec cache GitHub Actions du `.deb` amont) + `kuilinga.db.tar.zst` avec les secrets `KUILINGA_GPG_PRIVATE_KEY` et `KUILINGA_GPG_KEY_ID`.
+2. Exige les deux secrets GPG, compile et signe les **18 paquets** et la base `kuilinga.db.tar.zst`.
 3. Déploie le dépôt signé sur `https://kuilinga.github.io/kuilinga-packages/$arch`.
 
-Le workflow hebdomadaire `.github/workflows/check-office-update.yml` vérifie chaque lundi la dernière release officielle `ONLYOFFICE/DesktopEditors`.
+La release d’une application Kuilinga Office déclenche `sync-koffice.yml`, qui vérifie le SHA-256 de l’archive, met à jour le PKGBUILD correspondant, puis lance la publication signée du dépôt. Les postes installés reçoivent ensuite la mise à jour avec `sudo pacman -Syu`.

@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
 pkgver=2.5.0
-pkgrel=3
+pkgrel=5
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark Pro Glass theme, custom Hyprlock-style SDDM QML, KWin blur, floating dock, Splash & Plymouth'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
@@ -39,6 +39,7 @@ package() {
   install -dm755 "${pkgdir}/etc/skel/.config" "${pkgdir}/etc/skel/.local/share/konsole"
   cp -a "${s}/etc/skel/.config/gtk-3.0" "${pkgdir}/etc/skel/.config/"
   cp -a "${s}/etc/skel/.config/gtk-4.0" "${pkgdir}/etc/skel/.config/"
+  install -Dm644 "${s}/etc/skel/.config/kglobalshortcutsrc" "${pkgdir}/etc/skel/.config/kglobalshortcutsrc"
   install -Dm644 "${s}/etc/skel/.config/konsolerc" "${pkgdir}/etc/skel/.config/konsolerc"
   install -Dm644 "${s}/etc/skel/.local/share/konsole/Kuilinga.profile" "${pkgdir}/etc/skel/.local/share/konsole/Kuilinga.profile"
 
