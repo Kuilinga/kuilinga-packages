@@ -20,15 +20,13 @@ if (panel.formFactor === "horizontal") {
     }
 }
 
-// 1. Left Expanding Spacer (creates the centered dock effect)
+// 1. Custom Kuilinga start menu
+panel.addWidget("org.kuilinga.startmenu")
+
+// 2. Left Expanding Spacer (creates the centered dock effect)
 var leftSpacer = panel.addWidget("org.kde.plasma.panelspacer")
 leftSpacer.currentConfigGroup = ["General"]
 leftSpacer.writeConfig("expanding", true)
-
-// 2. Start Menu (Kickoff) with Custom Kuilinga Logo
-var kickoff = panel.addWidget("org.kde.plasma.kickoff")
-kickoff.currentConfigGroup = ["General"]
-kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")
 
 // 3. Icons-only Task Manager (Centered Tasks)
 var tasks = panel.addWidget("org.kde.plasma.icontasks")

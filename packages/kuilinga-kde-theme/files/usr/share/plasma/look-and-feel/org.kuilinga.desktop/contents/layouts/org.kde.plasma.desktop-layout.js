@@ -4,10 +4,8 @@ panel.floating = true
 panel.height = 42
 panel.location = "bottom"
 
-// Menu démarrer Kuilinga avec son logo
-var kickoff = panel.addWidget("org.kde.plasma.kickoff")
-kickoff.currentConfigGroup = ["General"]
-kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")
+// Menu démarrer Kuilinga personnalisé
+panel.addWidget("org.kuilinga.startmenu")
 
 // Dock centré : garde tous les raccourcis des outils essentiels dans la barre
 panel.addWidget("org.kde.plasma.panelspacer")
@@ -24,7 +22,17 @@ tasks.writeConfig("launchers", [
 ])
 panel.addWidget("org.kde.plasma.panelspacer")
 
-panel.addWidget("org.kde.plasma.systemtray")
+var systray = panel.addWidget("org.kde.plasma.systemtray")
+var systrayId = systray.readConfig("SystrayContainmentId")
+if (systrayId) {
+    var systrayContainment = desktopById(systrayId)
+    if (systrayContainment) {
+        systrayContainment.currentConfigGroup = ["General"]
+        systrayContainment.writeConfig("hiddenItems", "org.kde.plasma.devicenotifier")
+        systrayContainment.reloadConfig()
+    }
+}
+
 panel.addWidget("org.kde.plasma.digitalclock")
 panel.addWidget("org.kde.plasma.showdesktop")
 
@@ -39,8 +47,8 @@ for (var j = 0; j < desktopsArray.length; j++) {
     desktopsArray[j].currentConfigGroup = ["General"];
     desktopsArray[j].writeConfig("plugin", "org.kde.desktopcontainment");
     desktopsArray[j].writeConfig("url", "desktop:/");
-    // Icônes bureau compactes (1 = 32 px) — bureau propre sans surcharge
-    desktopsArray[j].writeConfig("iconSize", 1);
+    desktopsArray[j].writeConfig("arrangement", 1);
+    desktopsArray[j].writeConfig("iconSize", 2);
     desktopsArray[j].writeConfig("labelWidth", 1);
     desktopsArray[j].writeConfig("textLines", 2);
 }

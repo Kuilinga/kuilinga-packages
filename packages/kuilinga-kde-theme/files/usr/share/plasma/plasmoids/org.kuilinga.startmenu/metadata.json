@@ -1,0 +1,22 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Kuilinga Technologies"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "Menu Démarrer centré personnalisé pour KuilingaOS",
+        "EnabledByDefault": true,
+        "Icon": "/usr/share/pixmaps/kuilinga-logo.png",
+        "Id": "org.kuilinga.startmenu",
+        "License": "GPL-3.0-or-later",
+        "Name": "Menu Démarrer Kuilinga",
+        "Version": "1.0.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

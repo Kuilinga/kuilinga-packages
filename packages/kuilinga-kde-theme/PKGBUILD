@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
 pkgver=2.5.0
-pkgrel=1
+pkgrel=2
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark Pro Glass theme, custom Hyprlock-style SDDM QML, KWin blur, floating dock, Splash & Plymouth'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
@@ -43,9 +43,11 @@ package() {
   install -Dm644 "${s}/etc/skel/.local/share/konsole/Kuilinga.profile" "${pkgdir}/etc/skel/.local/share/konsole/Kuilinga.profile"
 
   install -dm755 "${pkgdir}/usr/share/plasma/look-and-feel" \
+                 "${pkgdir}/usr/share/plasma/plasmoids" \
                  "${pkgdir}/usr/share/plymouth/themes" \
                  "${pkgdir}/usr/share/wallpapers"
   cp -a "${s}/usr/share/plasma/look-and-feel/org.kuilinga.desktop" "${pkgdir}/usr/share/plasma/look-and-feel/"
+  cp -a "${s}/usr/share/plasma/plasmoids/org.kuilinga.startmenu" "${pkgdir}/usr/share/plasma/plasmoids/"
   cp -a "${s}/usr/share/plymouth/themes/kuilinga" "${pkgdir}/usr/share/plymouth/themes/"
   cp -a "${s}/usr/share/wallpapers/kuilinga" "${pkgdir}/usr/share/wallpapers/"
   install -Dm644 "${s}/usr/share/pixmaps/kuilinga-logo.png" "${pkgdir}/usr/share/pixmaps/kuilinga-logo.png"
