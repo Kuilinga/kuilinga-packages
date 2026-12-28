@@ -4,8 +4,10 @@ panel.floating = true
 panel.height = 42
 panel.location = "bottom"
 
-// Menu démarrer Kuilinga personnalisé
-panel.addWidget("org.kuilinga.startmenu")
+// Menu démarrer KDE standard, avec le logo Kuilinga
+var kickoff = panel.addWidget("org.kde.plasma.kickoff")
+kickoff.currentConfigGroup = ["General"]
+kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")
 
 // Dock centré : garde tous les raccourcis des outils essentiels dans la barre
 panel.addWidget("org.kde.plasma.panelspacer")

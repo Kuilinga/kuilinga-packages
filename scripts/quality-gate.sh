@@ -152,8 +152,14 @@ else
   bad "plasmoid menu : URI QML KCoreAddons invalide ou manquant"
 fi
 if [[ -f packages/kuilinga-kde-theme/files/usr/share/pixmaps/kuilinga-logo.png ]] \
-   && grep -qF 'panel.addWidget("org.kuilinga.startmenu")' \
+   && grep -qF 'panel.addWidget("org.kde.plasma.kickoff")' \
       packages/kuilinga-kde-theme/files/usr/share/kuilinga/overrides/usr/share/plasma/layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js \
+   && grep -qF 'kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")' \
+      packages/kuilinga-kde-theme/files/usr/share/kuilinga/overrides/usr/share/plasma/layout-templates/org.kde.plasma.desktop.defaultPanel/contents/layout.js \
+   && grep -qF 'panel.addWidget("org.kde.plasma.kickoff")' \
+      packages/kuilinga-kde-theme/files/usr/share/plasma/look-and-feel/org.kuilinga.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
+   && grep -qF 'kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")' \
+      packages/kuilinga-kde-theme/files/usr/share/plasma/look-and-feel/org.kuilinga.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
    && grep -qF 'transientParent: root.Window.window' \
       packages/kuilinga-kde-theme/files/usr/share/plasma/plasmoids/org.kuilinga.startmenu/contents/ui/main.qml \
    && grep -q '^activate application launcher=Meta,Meta' \

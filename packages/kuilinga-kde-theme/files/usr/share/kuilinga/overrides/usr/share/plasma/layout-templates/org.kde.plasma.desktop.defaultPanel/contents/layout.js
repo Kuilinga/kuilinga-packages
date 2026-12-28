@@ -20,8 +20,10 @@ if (panel.formFactor === "horizontal") {
     }
 }
 
-// 1. Custom Kuilinga start menu stays at the left edge of the dock.
-panel.addWidget("org.kuilinga.startmenu")
+// 1. Use the reliable KDE launcher, branded with the Kuilinga logo.
+var kickoff = panel.addWidget("org.kde.plasma.kickoff")
+kickoff.currentConfigGroup = ["General"]
+kickoff.writeConfig("icon", "/usr/share/pixmaps/kuilinga-logo.png")
 
 // 2. Keep the app group centered without moving the launcher away from the left.
 var leftSpacer = panel.addWidget("org.kde.plasma.panelspacer")
