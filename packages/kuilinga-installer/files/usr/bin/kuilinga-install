@@ -1133,10 +1133,10 @@ rm -f "${TARGET}/etc/systemd/system/multi-user.target.wants/pacman-init.service"
       "${TARGET}/etc/systemd/system/etc-pacman.d-gnupg.mount"
 rm -rf "${TARGET}/etc/pacman.d/gnupg"
 if arch-chroot "${TARGET}" pacman-key --init >/dev/null 2>&1 \
-   && arch-chroot "${TARGET}" pacman-key --populate >/dev/null 2>&1; then
+   && arch-chroot "${TARGET}" pacman-key --populate archlinux kuilinga >/dev/null 2>&1; then
     log "Trousseau pacman initialisé"
 else
-    log "ATTENTION : trousseau pacman non initialisé — après redémarrage : sudo pacman-key --init && sudo pacman-key --populate"
+    log "ATTENTION : trousseau pacman non initialisé — après redémarrage : sudo pacman-key --init && sudo pacman-key --populate archlinux kuilinga"
 fi
 arch-chroot "${TARGET}" gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true
 # SSH : désactivé par défaut sur l'installé (activer manuellement si besoin)

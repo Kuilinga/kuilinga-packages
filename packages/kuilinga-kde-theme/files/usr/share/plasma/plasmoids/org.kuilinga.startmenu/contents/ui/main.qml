@@ -5,7 +5,7 @@ import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
-import org.kde.kcoreaddons as KCoreAddons
+import org.kde.coreaddons as KCoreAddons
 import org.kde.plasma.private.kicker as Kicker
 
 PlasmoidItem {

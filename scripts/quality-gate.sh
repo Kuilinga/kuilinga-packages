@@ -145,6 +145,12 @@ if [[ -f packages/kuilinga-kde-theme/files/usr/share/sddm/themes/kuilinga/Main.q
 else
   bad "thème SDDM Kuilinga Glass ou kwinrc manquant"
 fi
+if grep -q '^import org\.kde\.coreaddons as KCoreAddons$' \
+     packages/kuilinga-kde-theme/files/usr/share/plasma/plasmoids/org.kuilinga.startmenu/contents/ui/main.qml; then
+  ok "plasmoid menu : URI QML KCoreAddons valide"
+else
+  bad "plasmoid menu : URI QML KCoreAddons invalide ou manquant"
+fi
 if grep -q 'background: transparent;' packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py; then
   ok "Control Center QLabel transparent (zéro bande noire dans les cartes)"
 else
@@ -174,6 +180,14 @@ if [[ -f packages/kuilinga-base/files/usr/lib/kuilinga/audio-init.sh ]] \
   ok "audio PipeWire/WirePlumber PostTransaction hook + unmute ALSA sûr (sound.target + garde asound.state)"
 else
   bad "configuration audio incomplète ou sujette à race/écrasement dans kuilinga-base"
+fi
+if grep -qF 'arch-chroot "${TARGET}" pacman-key --populate archlinux kuilinga' \
+     packages/kuilinga-installer/files/usr/bin/kuilinga-install \
+   && grep -qF 'sudo pacman-key --init && sudo pacman-key --populate archlinux kuilinga' \
+      packages/kuilinga-installer/files/usr/bin/kuilinga-install; then
+  ok "installation persistante : trousseau Pacman Arch + Kuilinga"
+else
+  bad "installation persistante : le trousseau Pacman Kuilinga n'est pas garanti"
 fi
 if grep -q '/usr/lib/kuilinga/apply-overrides' packages/kuilinga-kde-theme/kuilinga-kde-theme.install \
    && grep -q '/etc/pacman.d/hooks/80-kuilinga-overrides.hook' packages/kuilinga-kde-theme/kuilinga-kde-theme.install \

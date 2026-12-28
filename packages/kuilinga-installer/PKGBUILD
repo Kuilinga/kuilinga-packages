@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-installer
 pkgver=2.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='KuilingaOS guided offline installer with dual-boot GPT/EFI rollback and LUKS encryption'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
