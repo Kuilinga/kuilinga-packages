@@ -1,3 +1,6 @@
+[plasmashell]
+activate application launcher=Meta,Meta\tAlt+F1,Activate Application Launcher
+
 [krunner.desktop]
 _launch=Meta+Space\tAlt+Space,Alt+Space\tAlt+F2\tSearch,Ouvrir KRunner
 

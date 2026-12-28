@@ -157,9 +157,10 @@ if [[ -f packages/kuilinga-kde-theme/files/usr/share/pixmaps/kuilinga-logo.png ]
    && grep -qF 'transientParent: root.Window.window' \
       packages/kuilinga-kde-theme/files/usr/share/plasma/plasmoids/org.kuilinga.startmenu/contents/ui/main.qml \
    && grep -q '^activate application launcher=Meta,Meta' \
-      packages/kuilinga-kde-theme/files/etc/skel/.config/kglobalshortcutsrc \
+      packages/kuilinga-base/files/etc/skel/.config/kglobalshortcutsrc \
    && grep -q '^activate application launcher=Meta,Meta' \
-      packages/kuilinga-live/files/usr/bin/kuilinga-init; then
+      packages/kuilinga-live/files/usr/bin/kuilinga-init \
+   && ! grep -qF 'etc/skel/.config/kglobalshortcutsrc' packages/kuilinga-kde-theme/PKGBUILD; then
   ok "menu Kuilinga : logo, lanceur du dock et touche Meta configurés"
 else
   bad "menu Kuilinga : logo ou raccourci Meta absent du profil installé/live"

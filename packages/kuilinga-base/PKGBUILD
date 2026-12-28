@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-base
 pkgver=2.3.0
-pkgrel=2
+pkgrel=3
 pkgdesc='KuilingaOS base system configuration, network & kernel cybersecurity hardening and defaults'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
