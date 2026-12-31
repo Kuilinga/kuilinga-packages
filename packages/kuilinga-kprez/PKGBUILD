@@ -1,8 +1,8 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kprez
-pkgver=0.20.0
+pkgver=0.22.0
 pkgrel=1
-_release_tag=koffice-v0.21.0
+_release_tag=koffice-v0.22.0
 pkgdesc='Kuilinga Prez — native Rust presentation editor (Kuilinga Office)'
 arch=('x86_64')
 url='https://github.com/Kuilinga/koffice-releases'
@@ -26,7 +26,7 @@ optdepends=(
 )
 options=('!strip' '!debug')
 source=("kprez-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kprez-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('3da6037b0d06ed585883b387679522cb65cd97932361209fbe03eff6c531ce5a')
+sha256sums=('a7ec8bf6ca79cf677392270482d5ae93f3c2533e6cc21b61750e56d96b5669ca')
 
 package() {
   local src="${srcdir}/kprez-${pkgver}"
