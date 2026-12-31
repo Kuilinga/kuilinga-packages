@@ -1,8 +1,8 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kwrite
-pkgver=0.21.1
+pkgver=0.22.0
 pkgrel=1
-_release_tag=koffice-v0.21.0
+_release_tag=koffice-v0.22.0
 pkgdesc='Kuilinga Write — native Rust word processor with K.AI offline assistant (Kuilinga Office)'
 arch=('x86_64')
 url='https://github.com/Kuilinga/koffice-releases'
@@ -27,7 +27,7 @@ optdepends=(
 )
 options=('!strip' '!debug')
 source=("kwrite-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kwrite-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('cae62222c8ad92d6216504846d3e1abb19907fdb982851b0bee6b08e1f201435')
+sha256sums=('7a34cab6ab4197bd1c09cc659a81136da927b465d3f773b3741acbd7d5b6799c')
 
 package() {
   local src="${srcdir}/kwrite-${pkgver}"
