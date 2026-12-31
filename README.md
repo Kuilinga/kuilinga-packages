@@ -32,7 +32,7 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 | `kuilinga-office` | Méta-paquet de la suite native Kuilinga Write, Kuilinga Equa, Kuilinga Prez et Okular |
 | `kuilinga-office-branding` | Lanceurs, icônes et associations de fichiers pour la suite native |
 | `kuilinga-control-center` | Centre de contrôle PyQt6 natif, mises à jour système et logithèque |
-| `kuilinga-runerexe` | Lanceur Kuilinga Emerald Dark pour programmes Windows via Wine |
+| `kuilinga-runerexe` | Lanceur natif Rust (Emerald Dark) et gestionnaire d’espaces Wine isolés |
 
 ### 3. Installation & session live
 | Paquet | Rôle |
