@@ -1,8 +1,8 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kequa
-pkgver=0.20.0
+pkgver=0.22.0
 pkgrel=1
-_release_tag=koffice-v0.21.0
+_release_tag=koffice-v0.22.0
 pkgdesc='Kuilinga Equa — native Rust spreadsheet editor (Kuilinga Office)'
 arch=('x86_64')
 url='https://github.com/Kuilinga/koffice-releases'
@@ -27,7 +27,7 @@ optdepends=(
 )
 options=('!strip' '!debug')
 source=("kequa-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kequa-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('9e790d31bda5d71982bd8aec9a3ed5699dee2ed9dfdec150a46f23b3dcc800b3')
+sha256sums=('17f9e6fa218e26cdf659d8c43f92c2b60e073274b0bc0bedf7642fa1a4300679')
 
 package() {
   local src="${srcdir}/kequa-${pkgver}"
