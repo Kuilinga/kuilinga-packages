@@ -14,7 +14,7 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 
 ---
 
-## Catalogue des 18 paquets
+## Catalogue des 19 paquets
 
 ### 1. Socle & sécurité
 | Paquet | Rôle |
@@ -32,6 +32,7 @@ Empreinte GPG officielle (160 bits) : `4DA78C3C7607185D48796B0B21462AC637E99DC9`
 | `kuilinga-office` | Méta-paquet de la suite native Kuilinga Write, Kuilinga Equa, Kuilinga Prez et Okular |
 | `kuilinga-office-branding` | Lanceurs, icônes et associations de fichiers pour la suite native |
 | `kuilinga-control-center` | Centre de contrôle PyQt6 natif, mises à jour système et logithèque |
+| `kuilinga-runerexe` | Lanceur Kuilinga Emerald Dark pour programmes Windows via Wine |
 
 ### 3. Installation & session live
 | Paquet | Rôle |
@@ -62,7 +63,7 @@ Paquets légers (`arch=('any')`, dépendances uniquement, inspirés des profils 
 
 ```bash
 ./scripts/quality-gate.sh              # Syntaxe PKGBUILD, FHS, tests Python, ShellCheck, sécurité/UX
-./scripts/build-all.sh                 # Compile les 18 paquets, suite Office comprise
+./scripts/build-all.sh                 # Compile les 19 paquets, suite Office comprise
 BUILD_OFFICE=0 ./scripts/build-all.sh  # Exclut les trois applications natives Office
 ./scripts/import-wallpapers.py ../kuilinga-iso/assets-locaux/wallpapers  # Importe seulement les images numérotées Kuilinga
 ```
@@ -71,7 +72,7 @@ BUILD_OFFICE=0 ./scripts/build-all.sh  # Exclut les trois applications natives O
 
 À chaque push sur `main` ou tag `v*`, `.github/workflows/publish-repo.yml` :
 1. Exécute `./scripts/quality-gate.sh` dans `archlinux:base-devel`.
-2. Exige les deux secrets GPG, compile et signe les **18 paquets** et la base `kuilinga.db.tar.zst`.
+2. Exige les deux secrets GPG, compile et signe les **19 paquets** et la base `kuilinga.db.tar.zst`.
 3. Déploie le dépôt signé sur `https://kuilinga.github.io/kuilinga-packages/$arch`.
 
 La release d’une application Kuilinga Office déclenche `sync-koffice.yml`, qui vérifie le SHA-256 de l’archive, met à jour le PKGBUILD correspondant, puis lance la publication signée du dépôt. Les postes installés reçoivent ensuite la mise à jour avec `sudo pacman -Syu`.

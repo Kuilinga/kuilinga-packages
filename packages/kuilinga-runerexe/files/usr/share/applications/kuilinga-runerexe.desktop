@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Kuilinga RunEXE
+GenericName=Lanceur de programmes Windows
+Comment=Lance un programme Windows avec Wine
+Exec=kuilinga-runerexe %f
+Icon=kuilinga-logo
+Terminal=false
+Type=Application
+Categories=Utility;System;
+MimeType=application/x-msdownload;application/vnd.microsoft.portable-executable;
+StartupNotify=true

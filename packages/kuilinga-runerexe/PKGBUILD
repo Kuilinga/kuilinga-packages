@@ -1,0 +1,30 @@
+# Maintainer: Kuilinga Technologies <https://kuilinga.tech>
+pkgname=kuilinga-runerexe
+pkgver=1.0.0
+pkgrel=2
+pkgdesc='Kuilinga Emerald Dark launcher for Windows executables through Wine'
+arch=('any')
+url='https://github.com/Kuilinga/kuilinga-packages'
+license=('GPL-3.0-or-later')
+backup=('etc/xdg/mimeapps.list')
+depends=(
+  'python'
+  'python-pyqt6'
+  'wine'
+  'wine-mono'
+  'wine-gecko'
+  'kuilinga-kde-theme'
+)
+
+package() {
+  local s="${startdir}/files"
+
+  install -Dm755 "${s}/usr/bin/kuilinga-runerexe" "${pkgdir}/usr/bin/kuilinga-runerexe"
+  install -Dm644 "${s}/usr/share/kuilinga-runerexe/runner.py" \
+                 "${pkgdir}/usr/share/kuilinga-runerexe/runner.py"
+  install -Dm755 "${s}/usr/share/kuilinga-runerexe/app.py" \
+                 "${pkgdir}/usr/share/kuilinga-runerexe/app.py"
+  install -Dm644 "${s}/usr/share/applications/kuilinga-runerexe.desktop" \
+                 "${pkgdir}/usr/share/applications/kuilinga-runerexe.desktop"
+  install -Dm644 "${s}/etc/xdg/mimeapps.list" "${pkgdir}/etc/xdg/mimeapps.list"
+}

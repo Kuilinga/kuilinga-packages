@@ -37,6 +37,7 @@ SH_SCRIPTS=(
   packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-overrides
   packages/kuilinga-kde-theme/files/usr/lib/kuilinga/apply-branding.sh
   packages/kuilinga-office-branding/files/usr/bin/kuilinga-office
+  packages/kuilinga-runerexe/files/usr/bin/kuilinga-runerexe
   packages/kuilinga-installer/files/usr/bin/kuilinga-install
   packages/kuilinga-installer/files/usr/lib/kuilinga/install-lib.sh
   packages/kuilinga-live/files/usr/bin/kuilinga-init
@@ -46,15 +47,20 @@ for s in "${SH_SCRIPTS[@]}"; do
 done
 ok "bash -n sur ${#SH_SCRIPTS[@]} scripts"
 
-if python3 -B -c "import ast; [ast.parse(open(p, encoding='utf-8').read()) for p in ('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/core.py', 'packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py')]"; then
-  ok "syntaxe Python core.py + app.py"
+if python3 -B -c "import ast; [ast.parse(open(p, encoding='utf-8').read()) for p in ('packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/core.py', 'packages/kuilinga-control-center/files/usr/share/kuilinga-control-center/app.py', 'packages/kuilinga-runerexe/files/usr/share/kuilinga-runerexe/runner.py', 'packages/kuilinga-runerexe/files/usr/share/kuilinga-runerexe/app.py')]"; then
+  ok "syntaxe Python Control Center + RunEXE"
 else
-  bad "syntaxe Python Control Center"
+  bad "syntaxe Python Control Center ou RunEXE"
 fi
 if python3 -B tests/test_control_center.py >/dev/null 2>&1; then
   ok "tests unitaires Control Center (core.py)"
 else
   bad "tests unitaires Control Center"
+fi
+if python3 -B tests/test_runerexe.py >/dev/null 2>&1; then
+  ok "tests unitaires Kuilinga RunEXE"
+else
+  bad "tests unitaires Kuilinga RunEXE"
 fi
 if python3 -B tests/test_update_koffice_pkgbuild.py >/dev/null 2>&1; then
   ok "tests unitaires sync KOffice (update-koffice-pkgbuild.py)"
@@ -175,6 +181,17 @@ if grep -q 'background: transparent;' packages/kuilinga-control-center/files/usr
   ok "Control Center QLabel transparent (zéro bande noire dans les cartes)"
 else
   bad "Control Center manque QLabel background: transparent"
+fi
+if [[ -f packages/kuilinga-runerexe/files/usr/share/applications/kuilinga-runerexe.desktop ]] \
+   && grep -q '^Exec=kuilinga-runerexe %f$' packages/kuilinga-runerexe/files/usr/share/applications/kuilinga-runerexe.desktop \
+   && grep -q '^Icon=kuilinga-logo$' packages/kuilinga-runerexe/files/usr/share/applications/kuilinga-runerexe.desktop \
+   && grep -q '^application/x-msdownload=kuilinga-runerexe.desktop$' packages/kuilinga-runerexe/files/etc/xdg/mimeapps.list \
+   && grep -q "'wine'" packages/kuilinga-runerexe/PKGBUILD \
+   && grep -q "'wine-mono'" packages/kuilinga-runerexe/PKGBUILD \
+   && grep -q "'wine-gecko'" packages/kuilinga-runerexe/PKGBUILD; then
+  ok "Kuilinga RunEXE : thème, logo, association .exe et composants Wine"
+else
+  bad "Kuilinga RunEXE : intégration KDE ou dépendances Wine incomplètes"
 fi
 wall_count="$(find packages/kuilinga-wallpapers/files/usr/share/wallpapers/kuilinga-collection -maxdepth 1 -type f -name 'kuilinga-[0-9][0-9].webp' | wc -l)"
 if (( wall_count >= 2 )) \
