@@ -54,7 +54,7 @@ if [[ -f "${R}/usr/share/pixmaps/kuilinga-logo.png" ]]; then
     cp -f "${R}/usr/share/pixmaps/kuilinga-logo.png" "${ICONS}/256x256/apps/kuilinga-logo.png"
 
     # Remplace toutes les icônes Wine par le logo Kuilinga (dock, menu, gestionnaire de fichiers)
-    for theme_dir in "${ICONS}" "${R}/usr/share/icons/Papirus" "${R}/usr/share/icons/Papirus-Dark"; do
+    for theme_dir in "${ICONS}" "${R}/usr/share/icons/Papirus" "${R}/usr/share/icons/Papirus-Dark" "${R}/usr/share/icons/breeze" "${R}/usr/share/icons/breeze-dark"; do
         [[ -d "${theme_dir}" ]] || continue
         find "${theme_dir}" \( -iname 'wine*.svg' -o -iname 'wine*.png' -o -iname 'application-x-ms-dos-executable.*' -o -iname 'application-x-msdownload.*' -o -iname 'application-x-winexe.*' \) \
             ! -path '*/kuilinga*' \( -type f -o -type l \) -delete 2>/dev/null || true
@@ -68,7 +68,7 @@ if [[ -f "${R}/usr/share/pixmaps/kuilinga-logo.png" ]]; then
     say "icônes Wine remplacées par le logo Kuilinga (KuilingaEXE)"
 fi
 if [[ -z "${R}" ]] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    for theme_dir in /usr/share/icons/hicolor /usr/share/icons/Papirus /usr/share/icons/Papirus-Dark; do
+    for theme_dir in /usr/share/icons/hicolor /usr/share/icons/Papirus /usr/share/icons/Papirus-Dark /usr/share/icons/breeze /usr/share/icons/breeze-dark; do
         [[ -d "${theme_dir}" ]] && gtk-update-icon-cache -f -t "${theme_dir}" >/dev/null 2>&1 || true
     done
 fi
