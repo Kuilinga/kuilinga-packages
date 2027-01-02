@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-runerexe
-pkgver=2.1.0
+pkgver=2.1.1
 pkgrel=1
 _release_tag="kuilinga-runerexe-v${pkgver}"
 pkgdesc='Kuilinga RunEXE — native Rust launcher & isolated Wine prefix manager (KuilingaOS)'
@@ -30,7 +30,7 @@ optdepends=(
 )
 options=('!strip' '!debug')
 source=("kuilinga-runerexe-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kuilinga-runerexe-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('9f103b5bea17dec3a6ebf1fe6c7016b3895c9c58546ca604f4c4d05ab1025b6b')
+sha256sums=('01214051ea4c62cd28ef99f81074e65b7388b3db8c12ce5249190ccd5b2af03d')
 
 package() {
   local src="${srcdir}/kuilinga-runerexe-${pkgver}-linux-x86_64"
