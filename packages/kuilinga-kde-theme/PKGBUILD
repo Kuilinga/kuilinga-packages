@@ -1,7 +1,7 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-kde-theme
 pkgver=2.5.0
-pkgrel=7
+pkgrel=8
 pkgdesc='KuilingaOS KDE Plasma 6 Emerald Dark Pro Glass theme, custom Hyprlock-style SDDM QML, KWin blur, floating dock, Splash & Plymouth'
 arch=('any')
 url='https://github.com/kuilinga/kuilinga-packages'
@@ -22,6 +22,7 @@ package() {
 
   install -Dm644 "${s}/etc/xdg/kdeglobals" "${pkgdir}/etc/xdg/kdeglobals"
   install -Dm644 "${s}/etc/xdg/kwinrc" "${pkgdir}/etc/xdg/kwinrc"
+  install -Dm644 "${s}/etc/xdg/kwinrulesrc" "${pkgdir}/etc/xdg/kwinrulesrc"
   install -Dm644 "${s}/etc/xdg/breezerc" "${pkgdir}/etc/xdg/breezerc"
   install -Dm644 "${s}/etc/xdg/plasmarc" "${pkgdir}/etc/xdg/plasmarc"
   install -Dm644 "${s}/etc/xdg/baloofilerc" "${pkgdir}/etc/xdg/baloofilerc"

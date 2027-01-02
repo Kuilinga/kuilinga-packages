@@ -50,11 +50,27 @@ if [[ -f "${KICON}" && -d "${OO}" ]]; then
     say "icônes Kuilinga Office enregistrées"
 fi
 if [[ -f "${R}/usr/share/pixmaps/kuilinga-logo.png" ]]; then
-    mkdir -p "${ICONS}/256x256/apps"
+    mkdir -p "${ICONS}/256x256/apps" "${ICONS}/256x256/mimetypes"
     cp -f "${R}/usr/share/pixmaps/kuilinga-logo.png" "${ICONS}/256x256/apps/kuilinga-logo.png"
+
+    # Remplace toutes les icônes Wine par le logo Kuilinga (dock, menu, gestionnaire de fichiers)
+    for theme_dir in "${ICONS}" "${R}/usr/share/icons/Papirus" "${R}/usr/share/icons/Papirus-Dark"; do
+        [[ -d "${theme_dir}" ]] || continue
+        find "${theme_dir}" \( -iname 'wine*.svg' -o -iname 'wine*.png' -o -iname 'application-x-ms-dos-executable.*' -o -iname 'application-x-msdownload.*' -o -iname 'application-x-winexe.*' \) \
+            ! -path '*/kuilinga*' \( -type f -o -type l \) -delete 2>/dev/null || true
+    done
+    for name in wine wine-notepad wine-winecfg wine-uninstaller wine-winefile wine-winemine wine-wordpad notepad; do
+        cp -f "${R}/usr/share/pixmaps/kuilinga-logo.png" "${ICONS}/256x256/apps/${name}.png"
+    done
+    for mime_icon in application-x-ms-dos-executable application-x-msdownload application-x-winexe; do
+        cp -f "${R}/usr/share/pixmaps/kuilinga-logo.png" "${ICONS}/256x256/mimetypes/${mime_icon}.png"
+    done
+    say "icônes Wine remplacées par le logo Kuilinga (KuilingaEXE)"
 fi
 if [[ -z "${R}" ]] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-    gtk-update-icon-cache -f -t /usr/share/icons/hicolor/ >/dev/null 2>&1 || true
+    for theme_dir in /usr/share/icons/hicolor /usr/share/icons/Papirus /usr/share/icons/Papirus-Dark; do
+        [[ -d "${theme_dir}" ]] && gtk-update-icon-cache -f -t "${theme_dir}" >/dev/null 2>&1 || true
+    done
 fi
 
 # ── 2. Noms français des applications (surcharges XDG, hors paquets) ─────────
@@ -77,6 +93,16 @@ rename_app() {
 rename_app org.kde.dolphin "Fichiers"
 rename_app firefox "Firefox"
 rename_app org.kde.plasma-systemmonitor "Gestionnaire de Tâches"
+
+# Masque toute entrée .desktop Wine amont dans les menus (remplacée par KuilingaEXE)
+if [[ -d "${R}/usr/share/applications" ]]; then
+    while IFS= read -r -d '' wf; do
+        base="$(basename "${wf}")"
+        printf '[Desktop Entry]\nType=Application\nName=%s\nNoDisplay=true\nHidden=true\n' "${base%.desktop}" \
+            > "${APPS}/${base}"
+        say "masqué : ${base} (remplacé par KuilingaEXE)"
+    done < <(find "${R}/usr/share/applications" -maxdepth 1 -type f -iname '*wine*.desktop' -print0)
+fi
 if [[ -z "${R}" ]]; then
     update-desktop-database -q /usr/local/share/applications 2>/dev/null || true
 fi

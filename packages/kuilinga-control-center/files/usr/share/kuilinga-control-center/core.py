@@ -91,11 +91,11 @@ CATALOG = {
         "desc": "Lecteur multimédia universel (audio & vidéo).",
         "category": "Multimédia",
     },
-    "wine": {
-        "pkg": "wine",
-        "bin": "wine",
-        "name": "Wine",
-        "desc": "Compatibilité pour lancer certaines applications Windows.",
+    "kuilinga-runerexe": {
+        "pkg": "kuilinga-runerexe",
+        "bin": "kuilingaexe",
+        "name": "KuilingaEXE",
+        "desc": "Lancez et isolez vos applications Windows (.exe / .msi) sur KuilingaOS.",
         "category": "Système",
     },
 }

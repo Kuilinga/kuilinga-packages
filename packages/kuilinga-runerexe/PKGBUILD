@@ -1,6 +1,6 @@
 # Maintainer: Kuilinga Technologies <https://kuilinga.tech>
 pkgname=kuilinga-runerexe
-pkgver=2.1.1
+pkgver=2.2.0
 pkgrel=1
 _release_tag="kuilinga-runerexe-v${pkgver}"
 pkgdesc='Kuilinga RunEXE — native Rust launcher & isolated Wine prefix manager (KuilingaOS)'
@@ -30,7 +30,7 @@ optdepends=(
 )
 options=('!strip' '!debug')
 source=("kuilinga-runerexe-${pkgver}-linux-x86_64.tar.gz::https://github.com/Kuilinga/koffice-releases/releases/download/${_release_tag}/kuilinga-runerexe-${pkgver}-linux-x86_64.tar.gz")
-sha256sums=('01214051ea4c62cd28ef99f81074e65b7388b3db8c12ce5249190ccd5b2af03d')
+sha256sums=('4bb8341044dce2c2f621fa59ccb77fe1c0c8bff9c37ce0873fd0e4f40bea461f')
 
 package() {
   local src="${srcdir}/kuilinga-runerexe-${pkgver}-linux-x86_64"
@@ -38,6 +38,7 @@ package() {
   install -Dm755 "${src}/kuilinga-runerexe" "${pkgdir}/usr/lib/kuilinga-runerexe/kuilinga-runerexe"
   install -dm755 "${pkgdir}/usr/bin"
   ln -sf /usr/lib/kuilinga-runerexe/kuilinga-runerexe "${pkgdir}/usr/bin/kuilinga-runerexe"
+  ln -sf /usr/lib/kuilinga-runerexe/kuilinga-runerexe "${pkgdir}/usr/bin/kuilingaexe"
 
   install -Dm644 "${src}/packaging/kuilinga-runerexe.desktop" \
                  "${pkgdir}/usr/share/applications/kuilinga-runerexe.desktop"

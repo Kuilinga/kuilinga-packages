@@ -180,12 +180,14 @@ if grep -qE "^sha256sums=\('[0-9a-f]{64}'\)$" packages/kuilinga-runerexe/PKGBUIL
    && grep -q 'github.com/Kuilinga/koffice-releases/releases/download/' packages/kuilinga-runerexe/PKGBUILD \
    && grep -q "backup=('etc/xdg/mimeapps.list')" packages/kuilinga-runerexe/PKGBUILD \
    && grep -q '/usr/lib/kuilinga-runerexe/kuilinga-runerexe' packages/kuilinga-runerexe/PKGBUILD \
+   && grep -q '/usr/bin/kuilingaexe' packages/kuilinga-runerexe/PKGBUILD \
+   && grep -q 'desktopfile=kuilinga-runerexe' packages/kuilinga-kde-theme/files/etc/xdg/kwinrulesrc \
    && grep -q "'wine'" packages/kuilinga-runerexe/PKGBUILD \
    && grep -q "'wine-mono'" packages/kuilinga-runerexe/PKGBUILD \
    && grep -q "'wine-gecko'" packages/kuilinga-runerexe/PKGBUILD; then
-  ok "Kuilinga RunEXE v2 Rust : SHA256 épinglé, FHS /usr/lib, backup mimeapps et composants Wine"
+  ok "KuilingaEXE v2.2 Rust : SHA256 épinglé, CLI kuilingaexe, règle KWin icône Kuilinga, backup mimeapps"
 else
-  bad "Kuilinga RunEXE : PKGBUILD v2 Rust incomplet ou non sécurisé"
+  bad "KuilingaEXE : PKGBUILD v2.2 ou règle KWin icône Kuilinga incomplet"
 fi
 wall_count="$(find packages/kuilinga-wallpapers/files/usr/share/wallpapers/kuilinga-collection -maxdepth 1 -type f -name 'kuilinga-[0-9][0-9].webp' | wc -l)"
 if (( wall_count >= 2 )) \

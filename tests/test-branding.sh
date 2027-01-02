@@ -37,6 +37,9 @@ EOF
 echo "<svg>kuilinga-office</svg>" > "${R}/usr/share/icons/hicolor/scalable/apps/kuilinga-office.svg"
 echo "png logo kuilinga" > "${R}/usr/share/pixmaps/kuilinga-logo.png"
 echo "png oo" > "${R}/usr/share/icons/hicolor/64x64/apps/onlyoffice-desktopeditors.png"
+mkdir -p "${R}/usr/share/icons/Papirus-Dark/48x48/apps"
+echo "svg wine" > "${R}/usr/share/icons/Papirus-Dark/48x48/apps/wine.svg"
+printf '[Desktop Entry]\nName=Wine\nExec=wine\n' > "${R}/usr/share/applications/wine.desktop"
 printf '[Desktop Entry]\nName=Firefox\nName[fr]=Firefox\nExec=firefox %%u\n\n[Desktop Action new-window]\nName=Nouvelle fenêtre\nExec=firefox --new-window\n' \
     > "${R}/usr/share/applications/firefox.desktop"
 printf '[Desktop Entry]\nName=Dolphin\nExec=dolphin\n' > "${R}/usr/share/applications/org.kde.dolphin.desktop"
@@ -61,6 +64,17 @@ if same "${R}/usr/share/pixmaps/kuilinga-logo.png" "${R}/usr/share/icons/hicolor
     ok "icône 256x256 kuilinga-logo enregistrée"
 else
     bad "icône 256x256 kuilinga-logo manquante"
+fi
+if same "${R}/usr/share/pixmaps/kuilinga-logo.png" "${R}/usr/share/icons/hicolor/256x256/apps/wine.png" \
+   && [[ ! -e "${R}/usr/share/icons/Papirus-Dark/48x48/apps/wine.svg" ]]; then
+    ok "icônes Wine remplacées par le logo Kuilinga (KuilingaEXE)"
+else
+    bad "icônes Wine non remplacées"
+fi
+if grep -qx 'NoDisplay=true' "${R}/usr/local/share/applications/wine.desktop"; then
+    ok "entrée menu Wine masquée (NoDisplay=true)"
+else
+    bad "entrée menu Wine non masquée"
 fi
 
 echo "[noms d'applications et raccourcis]"
@@ -120,7 +134,7 @@ if grep -q '^When = PostTransaction$' "${HOOK}"; then
 else
     bad "When"
 fi
-for t in kuilinga-office kuilinga-office-branding kuilinga-kde-theme firefox dolphin plasma-systemmonitor; do
+for t in kuilinga-office kuilinga-office-branding kuilinga-kde-theme kuilinga-runerexe wine papirus-icon-theme firefox dolphin plasma-systemmonitor; do
     if ! grep -qx "Target = ${t}" "${HOOK}"; then
         bad "cible manquante : ${t}"
     fi

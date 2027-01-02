@@ -1,0 +1,14 @@
+# KuilingaOS — Règles KWin 6 : toute fenêtre lancée via KuilingaEXE (.exe)
+# affiche le logo officiel Kuilinga dans la barre des tâches (dock / navbar)
+# et le sélecteur de fenêtres au lieu de l'icône Wine par défaut.
+[1]
+Description=KuilingaEXE — icône Kuilinga dans la barre des tâches
+desktopfile=kuilinga-runerexe
+desktopfilerule=2
+wmclass=.*\.exe|wine.*
+wmclasscomplete=false
+wmclassmatch=3
+
+[General]
+count=1
+rules=1
